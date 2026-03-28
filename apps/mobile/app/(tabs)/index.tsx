@@ -27,6 +27,7 @@ import {
 } from '@/lib/api';
 import { useAppStore } from '@/lib/store';
 import { KYIV_OBLAST_UID } from '@/constants/api';
+import { WeatherWidget } from '@/components/WeatherWidget';
 
 function usePulse(active: boolean) {
   const opacity = useRef(new Animated.Value(0)).current;
@@ -204,6 +205,7 @@ export default function HomeScreen() {
       </View>
 
       <AlarmCard status={kyivStatus} loading={isLoading} C={C} />
+      <WeatherWidget />
 
       {/* Quick actions */}
       <Text style={[s.sectionTitle, { color: C.textSecondary }]}>Швидкий доступ</Text>

@@ -51,6 +51,10 @@ export default function TabsLayout() {
           }}
         />
       ))}
+      <Tabs.Screen
+        name="weather-detail"
+        options={{ href: null }}
+      />
     </Tabs>
   );
 }
