@@ -27,7 +27,7 @@ function WeatherSkeleton({ C }: { C: ThemeColors }) {
   );
 }
 
-function WeatherData({
+function WeatherDataCard({
   data,
   isStale,
   C,
@@ -64,7 +64,7 @@ function WeatherData({
   );
 }
 
-function WeatherError_({
+function WeatherErrorCard({
   canRetry,
   onRetry,
   C,
@@ -105,9 +105,9 @@ export function WeatherWidget() {
   if (error && !data) {
     const isNoNetwork = error instanceof WeatherError && error.type === 'no-network';
     return (
-      <WeatherError_
+      <WeatherErrorCard
         canRetry={!isNoNetwork}
-        onRetry={() => refetch()}
+        onRetry={refetch}
         C={C}
       />
     );
@@ -117,7 +117,7 @@ export function WeatherWidget() {
     // isStale from TanStack Query is true when data age > staleTime OR when there was an error
     const showStale = isStale || !!error;
     return (
-      <WeatherData
+      <WeatherDataCard
         data={data}
         isStale={showStale}
         C={C}
