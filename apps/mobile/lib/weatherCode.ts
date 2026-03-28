@@ -14,7 +14,7 @@ const MAP: Record<number, WeatherMeta> = {
   2:  { icon: '🌥️', label: 'Хмарно' },
   3:  { icon: '☁️',  label: 'Похмуро' },
   45: { icon: '🌫️', label: 'Туман' },
-  48: { icon: '🌫️', label: 'Туман із іздобою' },
+  48: { icon: '🌫️', label: 'Туман з ожеледдю' },
   51: { icon: '🌦️', label: 'Мряка' },
   53: { icon: '🌦️', label: 'Мряка' },
   55: { icon: '🌦️', label: 'Сильна мряка' },
