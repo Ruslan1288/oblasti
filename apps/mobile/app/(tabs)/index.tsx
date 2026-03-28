@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Animated,
   RefreshControl,
-  ActivityIndicator,
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -15,6 +14,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
 import type { ThemeColors } from '@/constants/colors';
+import { Typography } from '@/constants/typography';
+import { Space, Radius, Shadow } from '@/constants/spacing';
 import {
   fetchAlarms,
   fetchCurfews,
@@ -29,14 +30,16 @@ import { useAppStore } from '@/lib/store';
 import { KYIV_OBLAST_UID } from '@/constants/api';
 import { WeatherWidget } from '@/components/WeatherWidget';
 
+// ─── Hooks ────────────────────────────────────────────────────────────────────
+
 function usePulse(active: boolean) {
-  const opacity = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (!active) { opacity.setValue(0); return; }
+    if (!active) { opacity.setValue(1); return; }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.3, duration: 900, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0, duration: 900, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.4, duration: 900, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1,   duration: 900, useNativeDriver: true }),
       ]),
     );
     loop.start();
@@ -57,67 +60,104 @@ function useCountdown(targetDate: Date | null): string {
   return display;
 }
 
+// ─── AlarmCard ────────────────────────────────────────────────────────────────
+
 function AlarmCard({ status, loading, C }: { status: RegionStatus | null; loading: boolean; C: ThemeColors }) {
   const isActive = status?.is_active ?? false;
-  const pulseOpacity = usePulse(isActive);
+  const borderOpacity = usePulse(isActive);
+  const router = useRouter();
 
-  if (loading) {
-    return (
-      <View style={[s.alarmCard, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
-        <ActivityIndicator color={C.textSecondary} size="small" />
-        <Text style={[s.alarmLoadingText, { color: C.textSecondary }]}>Перевірка стану...</Text>
-      </View>
-    );
-  }
+  const bgColor    = loading ? C.surface : isActive ? C.dangerDim : C.safeDim;
+  const borderColor = isActive ? C.danger  : C.safe;
+  const iconName   = isActive ? 'warning'          : 'shield-checkmark';
+  const iconColor  = isActive ? C.danger           : C.safe;
+  const titleColor = isActive ? C.danger           : C.textPrimary;
+
+  const startedTime = status?.started_at
+    ? new Date(status.started_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
+    : null;
 
   return (
-    <View style={[
-      s.alarmCard,
-      { backgroundColor: isActive ? C.dangerDim : C.safeDim, borderColor: isActive ? C.dangerBorder : C.safeBorder },
-    ]}>
-      {isActive && (
-        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 14, backgroundColor: C.danger, opacity: pulseOpacity }]} />
-      )}
-      <View style={[s.alarmDot, { backgroundColor: isActive ? C.danger : C.safe }]} />
-      <View style={s.alarmContent}>
-        <Text style={[s.alarmTitle, { color: isActive ? C.danger : C.textPrimary }]}>
-          {isActive ? 'Повітряна тривога' : 'Загроз не виявлено'}
-        </Text>
-        <Text style={[s.alarmSub, { color: C.textSecondary }]}>
-          {isActive && status?.started_at
-            ? `Оголошено о ${new Date(status.started_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}`
-            : isActive ? 'Сигнал активний' : 'Київська область · Оновлено щойно'}
-        </Text>
+    <View style={[s.alarmCard, { backgroundColor: bgColor, overflow: 'hidden' }]}>
+      {/* Left accent border — pulses when active */}
+      <Animated.View style={[s.alarmAccent, { backgroundColor: borderColor, opacity: borderOpacity }]} />
+
+      <View style={s.alarmInner}>
+        {loading ? (
+          <View style={s.alarmLoadingRow}>
+            <View style={[s.skeletonLine, { width: 140, backgroundColor: C.surfaceBorder }]} />
+            <View style={[s.skeletonLine, { width: 100, marginTop: 8, backgroundColor: C.surfaceBorder }]} />
+          </View>
+        ) : (
+          <>
+            <View style={s.alarmRow}>
+              <Ionicons name={iconName} size={20} color={iconColor} />
+              <Text style={[s.alarmTitle, { color: titleColor }]}>
+                {isActive ? 'Повітряна тривога' : 'Загроз не виявлено'}
+              </Text>
+            </View>
+            <Text style={[s.alarmSub, { color: C.textSecondary }]}>
+              {isActive && startedTime
+                ? `Оголошено о ${startedTime}`
+                : isActive ? 'Сигнал активний'
+                : 'Київська область · Оновлено щойно'}
+            </Text>
+            {isActive && (
+              <TouchableOpacity
+                style={[s.alarmAction, { borderColor: C.dangerBorder }]}
+                onPress={() => router.push('/(tabs)/map')}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Знайти найближче укриття"
+              >
+                <Ionicons name="location-outline" size={14} color={C.danger} />
+                <Text style={[s.alarmActionText, { color: C.danger }]}>Найближче укриття</Text>
+              </TouchableOpacity>
+            )}
+          </>
+        )}
       </View>
-      <Ionicons name={isActive ? 'warning' : 'shield-checkmark'} size={22} color={isActive ? C.danger : C.safe} />
+
+      {!loading && (
+        <Ionicons
+          name={iconName}
+          size={32}
+          color={borderColor}
+          style={s.alarmBgIcon}
+        />
+      )}
     </View>
   );
 }
 
+// ─── QuickAction ──────────────────────────────────────────────────────────────
+
 function QuickAction({
-  icon, label, sublabel, onPress, color, C,
+  icon, label, onPress, color, C,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
-  sublabel?: string;
   onPress: () => void;
   color: string;
   C: ThemeColors;
 }) {
   return (
     <TouchableOpacity
-      style={[s.quickAction, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}
+      style={[s.quickAction, { backgroundColor: C.surface, ...Shadow.sm }]}
       onPress={onPress}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={label}
     >
-      <View style={[s.quickActionIcon, { backgroundColor: color + '20' }]}>
-        <Ionicons name={icon} size={22} color={color} />
+      <View style={[s.quickActionIcon, { backgroundColor: color + '18' }]}>
+        <Ionicons name={icon} size={24} color={color} />
       </View>
       <Text style={[s.quickActionLabel, { color: C.textPrimary }]}>{label}</Text>
-      {sublabel && <Text style={[s.quickActionSub, { color: C.textMuted }]}>{sublabel}</Text>}
     </TouchableOpacity>
   );
 }
+
+// ─── InfoRow ─────────────────────────────────────────────────────────────────
 
 function InfoRow({
   icon, label, value, valueColor, C,
@@ -132,12 +172,14 @@ function InfoRow({
     <View style={s.infoRow}>
       <Ionicons name={icon} size={18} color={C.textSecondary} style={s.infoRowIcon} />
       <View style={s.infoRowContent}>
-        <Text style={[s.infoRowLabel, { color: C.textSecondary }]}>{label}</Text>
+        <Text style={[s.infoRowLabel, { color: C.textMuted }]}>{label}</Text>
         <Text style={[s.infoRowValue, { color: valueColor ?? C.textPrimary }]}>{value}</Text>
       </View>
     </View>
   );
 }
+
+// ─── HomeScreen ───────────────────────────────────────────────────────────────
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -164,20 +206,19 @@ export default function HomeScreen() {
     refetchInterval: 300_000,
   });
 
-  const kyivStatus = alarms?.find((a) => a.oblast_uid === KYIV_OBLAST_UID) ?? null;
+  const kyivStatus   = alarms?.find((a) => a.oblast_uid === KYIV_OBLAST_UID) ?? null;
   const activeCurfew = curfews?.find((c) => c.is_active) ?? null;
-  const curfewEnd = activeCurfew?.ends_at ? new Date(activeCurfew.ends_at) : null;
+  const curfewEnd    = activeCurfew?.ends_at ? new Date(activeCurfew.ends_at) : null;
   const curfewCountdown = useCountdown(curfewEnd);
 
-  const now = new Date();
+  const now     = new Date();
   const windows: OutageWindow[] = outageSchedule?.windows ?? [];
   const isInOutage = windows.some((w) => {
     const start = parseTimeToday(w.start_time);
-    const end = parseTimeToday(w.end_time);
+    const end   = parseTimeToday(w.end_time);
     return now >= start && now <= end;
   });
   const nextOutage = windows.find((w) => parseTimeToday(w.start_time) > now);
-
   const outageValue = isInOutage
     ? 'Зараз немає світла'
     : nextOutage ? `Відключення о ${nextOutage.start_time}`
@@ -196,48 +237,69 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={s.header}>
         <View>
-          <Text style={[s.headerTime, { color: C.textPrimary }]}>{time}</Text>
-          <Text style={[s.headerDate, { color: C.textSecondary }]}>{date}</Text>
+          <Text style={[Typography.numLg, { color: C.textPrimary }]}>{time}</Text>
+          <Text style={[Typography.labelSm, { color: C.textSecondary, textTransform: 'capitalize', marginTop: 2 }]}>
+            {date}
+          </Text>
         </View>
-        <View style={[s.headerBadge, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
-          <Text style={[s.headerBadgeText, { color: C.textSecondary }]}>🇺🇦 Київщина</Text>
+        <View style={[s.headerBadge, { backgroundColor: C.surface, ...Shadow.sm }]}>
+          <Ionicons name="location-outline" size={13} color={C.textMuted} />
+          <Text style={[Typography.labelSm, { color: C.textSecondary }]}>Київщина</Text>
         </View>
       </View>
 
       <AlarmCard status={kyivStatus} loading={isLoading} C={C} />
       <WeatherWidget />
 
-      {/* Quick actions */}
-      <Text style={[s.sectionTitle, { color: C.textSecondary }]}>Швидкий доступ</Text>
-      <View style={s.quickActions}>
-        <QuickAction icon="location" label="Укриття" sublabel="поруч" onPress={() => router.push('/(tabs)/map')} color={C.blue} C={C} />
-        <QuickAction icon="flash" label="Графік" sublabel="світла" onPress={() => router.push('/(tabs)/outage')} color={C.warning} C={C} />
-        <QuickAction icon="moon" label="Комендант." sublabel="година" onPress={() => {}} color={C.textSecondary} C={C} />
-        <QuickAction icon="notifications" label="Сповіщення" onPress={() => router.push('/(tabs)/settings')} color={C.safe} C={C} />
+      {/* Quick actions — 2×2 grid */}
+      <Text style={[s.sectionTitle, { color: C.textMuted }]}>Швидкий доступ</Text>
+      <View style={s.quickGrid}>
+        <QuickAction icon="location"      label="Укриття"      onPress={() => router.push('/(tabs)/map')}      color={C.blue}          C={C} />
+        <QuickAction icon="flash"         label="Графік"       onPress={() => router.push('/(tabs)/outage')}   color={C.warning}       C={C} />
+        <QuickAction icon="moon"          label="Комендант."   onPress={() => {}}                              color={C.textSecondary} C={C} />
+        <QuickAction icon="notifications" label="Сповіщення"   onPress={() => router.push('/(tabs)/settings')} color={C.safe}          C={C} />
       </View>
 
-      {/* Info */}
-      <Text style={[s.sectionTitle, { color: C.textSecondary }]}>Поточний стан</Text>
-      <View style={[s.infoCard, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
-        <InfoRow icon="time-outline" label="Комендантська година" value={activeCurfew ? `Діє · відновлення через ${curfewCountdown}` : 'Не діє'} valueColor={activeCurfew ? C.danger : C.safe} C={C} />
+      {/* Current status */}
+      <Text style={[s.sectionTitle, { color: C.textMuted }]}>Поточний стан</Text>
+      <View style={[s.infoCard, { backgroundColor: C.surface, ...Shadow.sm }]}>
+        <InfoRow
+          icon="time-outline"
+          label="Комендантська година"
+          value={activeCurfew ? `Діє · відновлення через ${curfewCountdown}` : 'Не діє'}
+          valueColor={activeCurfew ? C.danger : C.safe}
+          C={C}
+        />
         <View style={[s.sep, { backgroundColor: C.separator }]} />
-        <InfoRow icon="flash-outline" label="Електропостачання" value={outageValue} valueColor={isInOutage ? C.danger : undefined} C={C} />
+        <InfoRow
+          icon="flash-outline"
+          label="Електропостачання"
+          value={outageValue}
+          valueColor={isInOutage ? C.danger : undefined}
+          C={C}
+        />
         <View style={[s.sep, { backgroundColor: C.separator }]} />
-        <InfoRow icon="shield-outline" label="Рівень загрози" value={kyivStatus?.is_active ? 'Підвищений' : 'Стандартний'} valueColor={kyivStatus?.is_active ? C.danger : C.textSecondary} C={C} />
+        <InfoRow
+          icon="shield-outline"
+          label="Рівень загрози"
+          value={kyivStatus?.is_active ? 'Підвищений' : 'Стандартний'}
+          valueColor={kyivStatus?.is_active ? C.danger : C.textSecondary}
+          C={C}
+        />
       </View>
 
-      {/* Regions */}
+      {/* Neighbouring regions */}
       {alarms && alarms.length > 1 && (
         <>
-          <Text style={[s.sectionTitle, { color: C.textSecondary }]}>Сусідні регіони</Text>
-          <View style={[s.infoCard, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
+          <Text style={[s.sectionTitle, { color: C.textMuted }]}>Сусідні регіони</Text>
+          <View style={[s.infoCard, { backgroundColor: C.surface, ...Shadow.sm }]}>
             {alarms.slice(0, 5).map((a, i) => (
               <View key={a.oblast_uid}>
-                {i > 0 && <View style={[s.sep, { backgroundColor: C.separator, marginLeft: 16 }]} />}
+                {i > 0 && <View style={[s.sep, { backgroundColor: C.separator, marginLeft: Space.lg + 20 }]} />}
                 <View style={s.regionRow}>
                   <View style={[s.regionDot, { backgroundColor: a.is_active ? C.danger : C.safe }]} />
-                  <Text style={[s.regionName, { color: C.textPrimary }]}>{a.oblast_name}</Text>
-                  <Text style={[s.regionStatus, { color: a.is_active ? C.danger : C.textMuted }]}>
+                  <Text style={[Typography.body, { color: C.textPrimary, flex: 1 }]}>{a.oblast_name}</Text>
+                  <Text style={[Typography.label, { color: a.is_active ? C.danger : C.textMuted }]}>
                     {a.is_active ? 'Тривога' : 'Спокійно'}
                   </Text>
                 </View>
@@ -250,74 +312,153 @@ export default function HomeScreen() {
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
 const s = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingBottom: 40 },
+  content:   { paddingBottom: 48 },
+
+  // Header
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingHorizontal: Space.xl,
+    paddingBottom: Space.xl,
   },
-  headerTime: { fontSize: 32, fontWeight: '700', letterSpacing: -0.5 },
-  headerDate: { fontSize: 13, marginTop: 2, textTransform: 'capitalize' },
-  headerBadge: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, borderWidth: StyleSheet.hairlineWidth },
-  headerBadgeText: { fontSize: 13, fontWeight: '500' },
-  alarmCard: {
+  headerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 16,
-    marginBottom: 24,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    gap: 12,
+    gap: Space.xs,
+    borderRadius: Radius.full,
+    paddingHorizontal: Space.md,
+    paddingVertical: Space.sm,
   },
-  alarmDot: { width: 10, height: 10, borderRadius: 5 },
-  alarmContent: { flex: 1 },
-  alarmTitle: { fontSize: 16, fontWeight: '600' },
-  alarmSub: { fontSize: 12, marginTop: 2 },
-  alarmLoadingText: { fontSize: 14 },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    paddingHorizontal: 20,
-    marginBottom: 12,
+
+  // AlarmCard
+  alarmCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    marginHorizontal: Space.lg,
+    marginBottom: Space.xxl,
+    borderRadius: Radius.lg,
   },
-  quickActions: { flexDirection: 'row', paddingHorizontal: 16, gap: 10, marginBottom: 28 },
-  quickAction: {
+  alarmAccent: {
+    width: 4,
+    borderTopLeftRadius: Radius.lg,
+    borderBottomLeftRadius: Radius.lg,
+  },
+  alarmInner: {
     flex: 1,
-    borderRadius: 14,
-    padding: 14,
+    paddingVertical: Space.lg,
+    paddingHorizontal: Space.md,
+    gap: Space.xs,
+  },
+  alarmRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    minHeight: 80,
+    gap: Space.sm,
+  },
+  alarmTitle: {
+    ...Typography.h3,
+  },
+  alarmSub: {
+    ...Typography.bodySm,
+    marginLeft: 28,
+  },
+  alarmAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    marginLeft: 28,
+    marginTop: Space.xs,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: Radius.full,
+    paddingHorizontal: Space.md,
+    paddingVertical: Space.xs,
+  },
+  alarmActionText: {
+    ...Typography.labelSm,
+  },
+  alarmBgIcon: {
+    opacity: 0.07,
+    position: 'absolute',
+    right: Space.lg,
+    top: '50%',
+    marginTop: -16,
+  },
+  alarmLoadingRow: {
+    gap: Space.sm,
+  },
+
+  // Quick actions
+  sectionTitle: {
+    ...Typography.label,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    paddingHorizontal: Space.xl,
+    marginBottom: Space.md,
+  },
+  quickGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: Space.lg,
+    gap: Space.sm,
+    marginBottom: Space.section,
+  },
+  quickAction: {
+    width: '48.5%',
+    borderRadius: Radius.lg,
+    padding: Space.lg,
+    alignItems: 'flex-start',
+    gap: Space.sm,
+    minHeight: 90,
+    justifyContent: 'space-between',
+  },
+  quickActionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.md,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  quickActionIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  quickActionLabel: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
-  quickActionSub: { fontSize: 10, textAlign: 'center' },
-  infoCard: {
-    marginHorizontal: 16,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    marginBottom: 28,
+  quickActionLabel: {
+    ...Typography.label,
   },
-  infoRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
-  infoRowIcon: { width: 20 },
+
+  // Info card
+  infoCard: {
+    marginHorizontal: Space.lg,
+    borderRadius: Radius.lg,
+    overflow: 'hidden',
+    marginBottom: Space.section,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Space.lg,
+    paddingVertical: Space.md + 2,
+    gap: Space.md,
+  },
+  infoRowIcon:    { width: 20 },
   infoRowContent: { flex: 1 },
-  infoRowLabel: { fontSize: 12, marginBottom: 2 },
-  infoRowValue: { fontSize: 15, fontWeight: '500' },
-  sep: { height: StyleSheet.hairlineWidth, marginLeft: 48 },
-  regionRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
-  regionDot: { width: 8, height: 8, borderRadius: 4 },
-  regionName: { flex: 1, fontSize: 14 },
-  regionStatus: { fontSize: 13, fontWeight: '500' },
+  infoRowLabel:   { ...Typography.labelSm, marginBottom: 3 },
+  infoRowValue:   { ...Typography.body, fontWeight: '500' },
+
+  sep: { height: StyleSheet.hairlineWidth, marginLeft: Space.lg },
+
+  // Regions
+  regionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Space.lg,
+    paddingVertical: Space.md,
+    gap: Space.md,
+  },
+  regionDot: { width: 8, height: 8, borderRadius: Radius.full },
+
+  // Skeletons
+  skeletonLine: { height: 14, borderRadius: Radius.sm, opacity: 0.35 },
 });
