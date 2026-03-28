@@ -47,7 +47,7 @@ function processHourly(
   for (let i = 0; i < times.length; i++) {
     const entryHour = parseInt(times[i].split('T')[1].slice(0, 2), 10);
     if (entryHour >= hour) {
-      entries.push({ time: times[i], temperature: Math.round(temps[i]), weatherCode: codes[i] });
+      entries.push({ time: times[i], temperature: Math.round(temps[i]), weatherCode: Math.round(codes[i]) });
     }
   }
 
@@ -89,7 +89,7 @@ export async function fetchWeather(): Promise<WeatherData> {
   return {
     temperature: Math.round(c.temperature_2m),
     apparentTemperature: Math.round(c.apparent_temperature),
-    weatherCode: c.weathercode,
+    weatherCode: Math.round(c.weathercode),
     windSpeed: Math.round(c.windspeed_10m),
     humidity: Math.round(c.relativehumidity_2m),
     updatedAt: new Date().toISOString(),
