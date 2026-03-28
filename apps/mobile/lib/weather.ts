@@ -109,3 +109,16 @@ export async function fetchWeather(): Promise<WeatherData> {
     ),
   };
 }
+
+export const WEATHER_QUERY_KEY = ['weather'] as const;
+export const WEATHER_STALE_MS = 30 * 60 * 1000; // 30 minutes
+
+export const weatherQueryOptions = {
+  queryKey: WEATHER_QUERY_KEY,
+  queryFn: fetchWeather,
+  staleTime: WEATHER_STALE_MS,
+  retry: (count: number, err: unknown) => {
+    if (err instanceof WeatherError && err.type === 'no-network') return false;
+    return count < 2;
+  },
+};

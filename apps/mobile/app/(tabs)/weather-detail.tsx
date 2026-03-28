@@ -6,9 +6,8 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
-import { fetchWeather, formatUpdatedAt, WeatherError, type HourlyEntry } from '@/lib/weather';
+import { formatUpdatedAt, weatherQueryOptions, type HourlyEntry } from '@/lib/weather';
 import { weatherMeta } from '@/lib/weatherCode';
-import { WEATHER_QUERY_KEY, WEATHER_STALE_MS } from '@/components/WeatherWidget';
 
 function formatHour(time: string): string {
   return time.split('T')[1].slice(0, 5); // "HH:00"
@@ -32,15 +31,7 @@ export default function WeatherDetailScreen() {
   const C = useTheme();
   const router = useRouter();
 
-  const { data, isLoading, isRefetching, error, isStale, refetch } = useQuery({
-    queryKey: WEATHER_QUERY_KEY,
-    queryFn: fetchWeather,
-    staleTime: WEATHER_STALE_MS,
-    retry: (count, err) => {
-      if (err instanceof WeatherError && err.type === 'no-network') return false;
-      return count < 2;
-    },
-  });
+  const { data, isLoading, isRefetching, error, isStale, refetch } = useQuery(weatherQueryOptions);
 
   const meta = data ? weatherMeta(data.weatherCode) : null;
   const showStale = isStale || !!error;

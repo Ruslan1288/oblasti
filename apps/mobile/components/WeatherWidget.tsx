@@ -2,12 +2,9 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/hooks/useTheme';
-import { fetchWeather, formatUpdatedAt, WeatherError, type WeatherData } from '@/lib/weather';
+import { formatUpdatedAt, WeatherError, weatherQueryOptions, type WeatherData } from '@/lib/weather';
 import { weatherMeta } from '@/lib/weatherCode';
 import type { ThemeColors } from '@/constants/colors';
-
-export const WEATHER_QUERY_KEY = ['weather'] as const;
-export const WEATHER_STALE_MS = 30 * 60 * 1000; // 30 minutes
 
 function WeatherSkeleton({ C }: { C: ThemeColors }) {
   return (
@@ -80,16 +77,7 @@ export function WeatherWidget() {
   const C = useTheme();
   const router = useRouter();
 
-  const { data, isLoading, error, isStale, refetch } = useQuery({
-    queryKey: WEATHER_QUERY_KEY,
-    queryFn: fetchWeather,
-    staleTime: WEATHER_STALE_MS,
-    retry: (count, err) => {
-      // Don't retry on no-network
-      if (err instanceof WeatherError && err.type === 'no-network') return false;
-      return count < 2;
-    },
-  });
+  const { data, isLoading, error, isStale, refetch } = useQuery(weatherQueryOptions);
 
   if (isLoading && !data) return <WeatherSkeleton C={C} />;
 
