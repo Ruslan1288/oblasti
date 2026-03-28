@@ -1,0 +1,18 @@
+.env
+*.env.local
+
+# Go
+bin/
+*/vendor/
+
+# Node
+node_modules/
+outage-service/dist/
+
+# Docker volumes
+.docker/
+
+# IDE
+.idea/
+.vscode/
+*.swp

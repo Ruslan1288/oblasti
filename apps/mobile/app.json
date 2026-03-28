@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Київщина Безпека",
+    "slug": "kyiv-oblast-safety",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "kyivsafety",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ua.kyivoblast.safety",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Для пошуку найближчого укриття",
+        "NSLocationAlwaysUsageDescription": "Для сповіщень про укриття під час тривоги"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#000000"
+      },
+      "package": "ua.kyivoblast.safety",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#F4C430",
+          "sounds": [
+            "./assets/sounds/air_raid.wav"
+          ]
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Для пошуку найближчого укриття"
+        }
+      ],
+      "expo-asset",
+      "expo-sqlite",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

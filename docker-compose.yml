@@ -1,0 +1,128 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    platform: linux/amd64
+    container_name: oblasti_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oblasti}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oblasti_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-oblasti}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-oblasti}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: oblasti_redis
+    restart: unless-stopped
+    command: redis-server /usr/local/etc/redis/redis.conf
+    volumes:
+      - redis_data:/data
+      - ./infra/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  alarm-service:
+    build:
+      context: ./alarm-service
+      dockerfile: Dockerfile
+    container_name: oblasti_alarm
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ${FIREBASE_CREDENTIALS_FILE}:/run/secrets/firebase.json:ro
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+      FIREBASE_CREDENTIALS_JSON: '{"type":"service_account","project_id":"placeholder"}'
+      ALERTS_API_BASE_URL: https://api.alerts.in.ua
+      ALERTS_API_TOKEN: ${ALERTS_API_TOKEN}
+      ALERTS_POLL_INTERVAL_SECONDS: "15s"
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      HTTP_PORT: "8081"
+      LOG_LEVEL: info
+    ports:
+      - "8081:8081"
+
+  shelters-service:
+    build:
+      context: ./shelters-service
+      dockerfile: Dockerfile
+    container_name: oblasti_shelters
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-oblasti}:${POSTGRES_PASSWORD:-oblasti_dev}@postgres:5432/${POSTGRES_DB:-oblasti}?sslmode=disable
+      HTTP_PORT: "8082"
+      LOG_LEVEL: info
+      GEOJSON_CACHE_TTL_SECONDS: "3600"
+    ports:
+      - "8082:8082"
+
+  outage-service:
+    build:
+      context: ./outage-service
+      dockerfile: Dockerfile
+    container_name: oblasti_outage
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ${FIREBASE_CREDENTIALS_FILE}:/run/secrets/firebase.json:ro
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+      FIREBASE_CREDENTIALS_JSON: '{"type":"service_account","project_id":"placeholder"}'
+      DATABASE_URL: postgres://${POSTGRES_USER:-oblasti}:${POSTGRES_PASSWORD:-oblasti_dev}@postgres:5432/${POSTGRES_DB:-oblasti}?sslmode=disable
+      DTEK_SCRAPE_URL: https://grids.dtek.com/en/consumers/kyiv-region/
+      SCRAPE_CRON: "0 6,14 * * *"
+      HTTP_PORT: "8083"
+      NODE_ENV: production
+      TZ: Europe/Kyiv
+    ports:
+      - "8083:8083"
+
+  curfew-service:
+    build:
+      context: ./curfew-service
+      dockerfile: Dockerfile
+    container_name: oblasti_curfew
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ${FIREBASE_CREDENTIALS_FILE}:/run/secrets/firebase.json:ro
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+      FIREBASE_CREDENTIALS_JSON: '{"type":"service_account","project_id":"placeholder"}'
+      DATABASE_URL: postgres://${POSTGRES_USER:-oblasti}:${POSTGRES_PASSWORD:-oblasti_dev}@postgres:5432/${POSTGRES_DB:-oblasti}?sslmode=disable
+      ADMIN_API_KEY: ${ADMIN_API_KEY}
+      CURFEW_REMINDER_MINUTES_BEFORE: "30"
+      HTTP_PORT: "8084"
+      LOG_LEVEL: info
+    ports:
+      - "8084:8084"
+
+volumes:
+  postgres_data:
+  redis_data:
