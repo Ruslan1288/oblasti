@@ -1,22 +1,14 @@
 import {
   View, Text, StyleSheet, ScrollView, FlatList,
-  TouchableOpacity, RefreshControl, Platform,
+  TouchableOpacity, RefreshControl, Platform, ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
-import { fetchWeather, WeatherError, type HourlyEntry } from '@/lib/weather';
+import { fetchWeather, formatUpdatedAt, WeatherError, type HourlyEntry } from '@/lib/weather';
 import { weatherMeta } from '@/lib/weatherCode';
 import { WEATHER_QUERY_KEY, WEATHER_STALE_MS } from '@/components/WeatherWidget';
-
-function formatUpdatedAt(iso: string): string {
-  return new Date(iso).toLocaleTimeString('uk-UA', {
-    timeZone: 'Europe/Kyiv',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function formatHour(time: string): string {
   return time.split('T')[1].slice(0, 5); // "HH:00"
@@ -40,7 +32,7 @@ export default function WeatherDetailScreen() {
   const C = useTheme();
   const router = useRouter();
 
-  const { data, isRefetching, error, isStale, refetch } = useQuery({
+  const { data, isLoading, isRefetching, error, isStale, refetch } = useQuery({
     queryKey: WEATHER_QUERY_KEY,
     queryFn: fetchWeather,
     staleTime: WEATHER_STALE_MS,
@@ -52,6 +44,23 @@ export default function WeatherDetailScreen() {
 
   const meta = data ? weatherMeta(data.weatherCode) : null;
   const showStale = isStale || !!error;
+
+  if (isLoading && !data) {
+    return (
+      <View style={[s.container, { backgroundColor: C.bg }]}>
+        <View style={s.header}>
+          <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
+            <Ionicons name="chevron-back" size={24} color={C.textPrimary} />
+          </TouchableOpacity>
+          <Text style={[s.title, { color: C.textPrimary }]}>Погода</Text>
+          <View style={s.backBtn} />
+        </View>
+        <View style={s.loadingState}>
+          <ActivityIndicator size="large" color={C.blue} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -151,6 +160,7 @@ const s = StyleSheet.create({
   footer: { fontSize: 12, textAlign: 'center', marginTop: 24, paddingHorizontal: 20 },
   errorState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
   errorText: { fontSize: 16 },
+  loadingState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
 
 const h = StyleSheet.create({

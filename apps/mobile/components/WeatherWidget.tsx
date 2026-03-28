@@ -2,21 +2,12 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/hooks/useTheme';
-import { fetchWeather, WeatherError, type WeatherData } from '@/lib/weather';
+import { fetchWeather, formatUpdatedAt, WeatherError, type WeatherData } from '@/lib/weather';
 import { weatherMeta } from '@/lib/weatherCode';
 import type { ThemeColors } from '@/constants/colors';
 
 export const WEATHER_QUERY_KEY = ['weather'] as const;
 export const WEATHER_STALE_MS = 30 * 60 * 1000; // 30 minutes
-
-/** Format updatedAt (UTC ISO) to Kyiv HH:MM */
-function formatUpdatedAt(iso: string): string {
-  return new Date(iso).toLocaleTimeString('uk-UA', {
-    timeZone: 'Europe/Kyiv',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function WeatherSkeleton({ C }: { C: ThemeColors }) {
   return (

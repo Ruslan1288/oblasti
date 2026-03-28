@@ -55,6 +55,15 @@ function processHourly(
   return entries.filter((_, i) => i % 3 === 0);
 }
 
+/** Format UTC ISO timestamp to Kyiv local time HH:MM */
+export function formatUpdatedAt(iso: string): string {
+  return new Date(iso).toLocaleTimeString('uk-UA', {
+    timeZone: 'Europe/Kyiv',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export async function fetchWeather(): Promise<WeatherData> {
   const params = new URLSearchParams({
     latitude: String(LAT),
