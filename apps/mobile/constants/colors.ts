@@ -1,79 +1,85 @@
 export const DarkColors = {
-  bg: '#0D1117',
-  surface: '#161B22',
-  surfaceElevated: '#1C2128',
-  surfaceBorder: '#21262D',
+  bg:               '#0F172A',
+  surface:          '#1E293B',
+  surfaceElevated:  '#334155',
+  surfaceBorder:    '#334155',
 
-  blue: '#1F6FEB',
-  blueDim: '#0D2B5E',
-  blueMuted: '#388BFD',
+  blue:             '#3B82F6',
+  blueDim:          '#1E3A5F',
+  blueMuted:        '#60A5FA',
 
-  yellow: '#F4C430',
-  yellowDim: '#2C2000',
+  yellow:           '#EAB308',
+  yellowDim:        '#422006',
 
-  danger: '#DA3633',
-  dangerDim: '#3D0F0F',
-  dangerBorder: '#6B1D1D',
-  safe: '#238636',
-  safeDim: '#0C2D16',
-  safeBorder: '#1A7F37',
-  warning: '#D29922',
-  warningDim: '#2C1F00',
+  danger:           '#EF4444',
+  dangerDim:        '#450A0A',
+  dangerBorder:     '#7F1D1D',
 
-  textPrimary: '#E6EDF3',
-  textSecondary: '#8B949E',
-  textMuted: '#484F58',
-  textOnBlue: '#FFFFFF',
-  textOnYellow: '#0D1117',
+  safe:             '#22C55E',
+  safeDim:          '#052E16',
+  safeBorder:       '#14532D',
 
-  tabBg: '#0D1117',
-  tabBorder: '#21262D',
-  tabActive: '#388BFD',
-  tabInactive: '#484F58',
+  warning:          '#F59E0B',
+  warningDim:       '#431407',
+  warningBorder:    '#78350F',
 
-  separator: '#21262D',
-  inputBg: '#0D1117',
-  inputBorder: '#30363D',
-  overlay: 'rgba(13, 17, 23, 0.88)',
+  textPrimary:      '#F8FAFC',
+  textSecondary:    '#CBD5E1',
+  textMuted:        '#94A3B8',
+  textOnBlue:       '#FFFFFF',
+  textOnYellow:     '#1C1917',
+
+  tabBg:            '#1E293B',
+  tabBorder:        '#334155',
+  tabActive:        '#3B82F6',
+  tabInactive:      '#64748B',
+
+  separator:        '#1E293B',
+  inputBg:          '#1E293B',
+  inputBorder:      '#475569',
+  overlay:          'rgba(0,0,0,0.6)',
 } as const;
 
 export const LightColors = {
-  bg: '#F6F8FA',
-  surface: '#FFFFFF',
-  surfaceElevated: '#FFFFFF',
-  surfaceBorder: '#D0D7DE',
+  bg:               '#F5F7FA',
+  surface:          '#FFFFFF',
+  surfaceElevated:  '#FFFFFF',
+  surfaceBorder:    '#E4E7EC',
 
-  blue: '#0969DA',
-  blueDim: '#DDF4FF',
-  blueMuted: '#218BFF',
+  blue:             '#2563EB',
+  blueDim:          '#EFF6FF',
+  blueMuted:        '#93C5FD',
 
-  yellow: '#BF8700',
-  yellowDim: '#FFF8C5',
+  yellow:           '#CA8A04',
+  yellowDim:        '#FEFCE8',
 
-  danger: '#CF222E',
-  dangerDim: '#FFEBE9',
-  dangerBorder: '#FF8182',
-  safe: '#1A7F37',
-  safeDim: '#DAFBE1',
-  safeBorder: '#4AC26B',
-  warning: '#9A6700',
-  warningDim: '#FFF8C5',
+  danger:           '#DC2626',
+  dangerDim:        '#FEF2F2',
+  dangerBorder:     '#FECACA',
 
-  textPrimary: '#1F2328',
-  textSecondary: '#656D76',
-  textMuted: '#A0AAB4',
-  textOnBlue: '#FFFFFF',
-  textOnYellow: '#1F2328',
+  safe:             '#16A34A',
+  safeDim:          '#F0FDF4',
+  safeBorder:       '#BBF7D0',
 
-  tabBg: '#FFFFFF',
-  tabBorder: '#D0D7DE',
-  tabActive: '#0969DA',
-  tabInactive: '#A0AAB4',
+  warning:          '#D97706',
+  warningDim:       '#FFFBEB',
+  warningBorder:    '#FDE68A',
 
-  separator: '#D0D7DE',
-  inputBg: '#F6F8FA',
-  inputBorder: '#D0D7DE',
-  overlay: 'rgba(246, 248, 250, 0.92)',
+  textPrimary:      '#111827',
+  textSecondary:    '#374151',
+  textMuted:        '#6B7280',
+  textOnBlue:       '#FFFFFF',
+  textOnYellow:     '#1C1917',
+
+  tabBg:            '#FFFFFF',
+  tabBorder:        '#E4E7EC',
+  tabActive:        '#2563EB',
+  tabInactive:      '#9CA3AF',
+
+  separator:        '#F3F4F6',
+  inputBg:          '#F9FAFB',
+  inputBorder:      '#D1D5DB',
+  overlay:          'rgba(0,0,0,0.4)',
 } as const;
 
 export type ThemeColors = {
@@ -82,7 +88,7 @@ export type ThemeColors = {
   yellow: string; yellowDim: string;
   danger: string; dangerDim: string; dangerBorder: string;
   safe: string; safeDim: string; safeBorder: string;
-  warning: string; warningDim: string;
+  warning: string; warningDim: string; warningBorder: string;
   textPrimary: string; textSecondary: string; textMuted: string; textOnBlue: string; textOnYellow: string;
   tabBg: string; tabBorder: string; tabActive: string; tabInactive: string;
   separator: string; inputBg: string; inputBorder: string; overlay: string;
