@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
   useWindowDimensions,
   Platform,
 } from 'react-native';
@@ -15,6 +14,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
 import { fetchAlarms, type RegionStatus } from '@/lib/api';
 import { useAppStore, type AlarmHistoryEntry } from '@/lib/store';
+import { UkraineAlarmMap } from '@/components/UkraineAlarmMap';
+import { Typography } from '@/constants/typography';
+import { Space, Radius, Shadow } from '@/constants/spacing';
 
 // ── Mock data for dev (shown when real API returns empty) ────────────
 const MOCK_ACTIVE_NAMES = [
@@ -28,66 +30,53 @@ const MOCK_ACTIVE_NAMES = [
 ];
 
 const MOCK_ALARMS: RegionStatus[] = MOCK_ACTIVE_NAMES.map((name) => ({
-  oblast_uid: name.toLowerCase().replace(/\s+/g, '_'),
+  oblast_uid:  name.toLowerCase().replace(/\s+/g, '_'),
   oblast_name: name,
-  alert_type: 'AIR',
-  started_at: new Date(Date.now() - 25 * 60000).toISOString(),
-  is_active: true,
+  alert_type:  'AIR',
+  started_at:  new Date(Date.now() - 25 * 60000).toISOString(),
+  is_active:   true,
 }));
 
 const MOCK_HISTORY: AlarmHistoryEntry[] = [
-  {
-    timestamp: new Date(Date.now() - 25 * 60000),
-    activeRegions: MOCK_ACTIVE_NAMES,
-  },
-  {
-    timestamp: new Date(Date.now() - 3 * 3600000),
-    activeRegions: [
-      'Київська область',
-      'Житомирська область',
-      'Чернігівська область',
-    ],
-  },
-  {
-    timestamp: new Date(Date.now() - 3 * 3600000 + 42 * 60000),
-    activeRegions: [],
-  },
-  {
-    timestamp: new Date(Date.now() - 8 * 3600000),
-    activeRegions: [
-      'Харківська область',
-      'Донецька область',
-      'Луганська область',
-      'Запорізька область',
-    ],
-  },
-  {
-    timestamp: new Date(Date.now() - 8 * 3600000 + 95 * 60000),
-    activeRegions: [],
-  },
+  { timestamp: new Date(Date.now() - 25 * 60000), activeRegions: MOCK_ACTIVE_NAMES },
+  { timestamp: new Date(Date.now() - 3 * 3600000), activeRegions: ['Київська область', 'Житомирська область', 'Чернігівська область'] },
+  { timestamp: new Date(Date.now() - 3 * 3600000 + 42 * 60000), activeRegions: [] },
+  { timestamp: new Date(Date.now() - 8 * 3600000), activeRegions: ['Харківська область', 'Донецька область', 'Луганська область', 'Запорізька область'] },
+  { timestamp: new Date(Date.now() - 8 * 3600000 + 95 * 60000), activeRegions: [] },
 ];
-import { UkraineAlarmMap } from '@/components/UkraineAlarmMap';
 
 function formatTs(date: Date): string {
-  return date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) +
-    ' о ' + date.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  return (
+    date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) +
+    ' о ' +
+    date.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
+  );
 }
+
+// ── Map skeleton ─────────────────────────────────────────────────────
+
+function MapSkeleton({ height }: { height: number }) {
+  const C = useTheme();
+  return (
+    <View style={[{ height, width: '100%', borderRadius: Radius.md, backgroundColor: C.surfaceBorder, opacity: 0.35 }]} />
+  );
+}
+
+// ── Main screen ──────────────────────────────────────────────────────
 
 export default function AlarmsScreen() {
   const C = useTheme();
   const { width } = useWindowDimensions();
-  const mapWidth = width - 32;
+  const mapWidth = width - Space.lg * 2 - Space.lg * 2; // card margin + card padding
   const { prefs, alarmHistory, pushAlarmHistory } = useAppStore();
-
   const prevActiveRef = useRef<string>('');
 
   const { data: rawAlarms, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['alarms'],
-    queryFn: fetchAlarms,
+    queryKey:       ['alarms'],
+    queryFn:        fetchAlarms,
     refetchInterval: 15_000,
   });
 
-  // Use mock data when API returns no active alarms (dev mode)
   const alarms = useMemo(() => {
     if (!rawAlarms) return MOCK_ALARMS;
     const hasActive = rawAlarms.some((a) => a.is_active);
@@ -96,7 +85,6 @@ export default function AlarmsScreen() {
 
   const displayHistory = alarmHistory.length > 0 ? alarmHistory : MOCK_HISTORY;
 
-  // Track alarm changes → history
   useEffect(() => {
     if (!rawAlarms) return;
     const active = rawAlarms.filter((a) => a.is_active).map((a) => a.oblast_name).sort();
@@ -110,65 +98,63 @@ export default function AlarmsScreen() {
   }, [rawAlarms]);
 
   const activeAlarms = alarms.filter((a) => a.is_active);
-  const activeCount = activeAlarms.length;
-  const updatedAt = new Date();
+  const activeCount  = activeAlarms.length;
+  const updatedAt    = new Date();
 
   return (
-    <View style={[styles.container, { backgroundColor: C.bg }]}>
+    <View style={[s.container, { backgroundColor: C.bg }]}>
       {/* Header */}
-      <View style={[styles.header, { borderBottomColor: C.separator }]}>
+      <View style={[s.header, { borderBottomColor: C.separator }]}>
         <View>
-          <Text style={[styles.headerTitle, { color: C.textPrimary }]}>Повітряна тривога</Text>
-          <Text style={[styles.headerSub, { color: C.textSecondary }]}>Карта та історія</Text>
+          <Text style={[Typography.h2, { color: C.textPrimary }]}>Повітряна тривога</Text>
+          <Text style={[Typography.bodySm, { color: C.textSecondary, marginTop: Space.xs }]}>
+            Карта та історія
+          </Text>
         </View>
         {activeCount > 0 && (
-          <View style={[styles.activeBadge, { backgroundColor: C.dangerDim, borderColor: C.dangerBorder }]}>
-            <View style={[styles.activeDot, { backgroundColor: C.danger }]} />
-            <Text style={[styles.activeBadgeText, { color: C.danger }]}>{activeCount}</Text>
+          <View style={[s.activeBadge, { backgroundColor: C.dangerDim, borderColor: C.dangerBorder }]}>
+            <View style={[s.activeDot, { backgroundColor: C.danger }]} />
+            <Text style={[Typography.label, { color: C.danger }]}>{activeCount}</Text>
           </View>
         )}
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />}
       >
-        {/* Section title */}
-        <Text style={[styles.sectionLabel, { color: C.textSecondary }]}>ТРИВОГА ЗАРАЗ</Text>
-
-        {/* Map */}
-        <View style={[styles.mapCard, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
+        {/* Map card */}
+        <Text style={[s.sectionLabel, { color: C.textMuted }]}>ТРИВОГА ЗАРАЗ</Text>
+        <View style={[s.mapCard, { backgroundColor: C.surface, ...Shadow.sm }]}>
           {isLoading ? (
-            <View style={[styles.mapPlaceholder, { height: mapWidth * 0.58 }]}>
-              <ActivityIndicator color={C.blue} />
-            </View>
+            <MapSkeleton height={mapWidth * 0.58} />
           ) : (
-            <UkraineAlarmMap alarms={alarms ?? []} width={mapWidth - 32} C={C} />
+            <UkraineAlarmMap alarms={alarms} width={mapWidth} C={C} />
           )}
         </View>
 
         {/* Notification note */}
-        <View style={[styles.noteRow, { borderTopColor: C.separator, borderBottomColor: C.separator }]}>
-          <Ionicons name="notifications-outline" size={16} color={C.textSecondary} />
-          <Text style={[styles.noteText, { color: C.textSecondary }]}>
-            Повідомлення увімкнені: {prefs.district ? `${prefs.district} район` : 'Київська область'}
+        <View style={[s.noteRow, { backgroundColor: C.blueDim, borderColor: C.blueMuted + '40' }]}>
+          <Ionicons name="notifications-outline" size={15} color={C.blue} />
+          <Text style={[Typography.labelSm, { color: C.blue, flex: 1 }]}>
+            Сповіщення: {prefs.district ? `${prefs.district} район` : 'Київська область'}
           </Text>
         </View>
 
-        {/* Current status */}
-        <View style={[styles.statusBlock, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
-          <View style={styles.statusBlockHeader}>
-            <View style={[styles.liveDot, { backgroundColor: activeCount > 0 ? C.danger : C.safe }]} />
-            <Text style={[styles.statusBlockTime, { color: C.textSecondary }]}>
+        {/* Live status block */}
+        <View style={[s.statusBlock, { backgroundColor: C.surface, ...Shadow.sm }]}>
+          <View style={s.statusBlockHeader}>
+            <View style={[s.liveDot, { backgroundColor: activeCount > 0 ? C.danger : C.safe }]} />
+            <Text style={[Typography.labelSm, { color: C.textMuted }]}>
               Оновлено {formatTs(updatedAt)}
             </Text>
           </View>
           {activeCount === 0 ? (
-            <Text style={[styles.statusBlockText, { color: C.textSecondary }]}>
+            <Text style={[Typography.body, { color: C.textSecondary }]}>
               Активних тривог немає
             </Text>
           ) : (
-            <Text style={[styles.statusBlockText, { color: C.textPrimary }]}>
+            <Text style={[Typography.body, { color: C.textPrimary, lineHeight: 22 }]}>
               {activeAlarms.map((a) => a.oblast_name).join(', ')}
             </Text>
           )}
@@ -176,34 +162,39 @@ export default function AlarmsScreen() {
 
         {/* Refresh button */}
         <TouchableOpacity
-          style={[styles.refreshBtn, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}
+          style={[s.refreshBtn, { backgroundColor: C.surface, ...Shadow.sm }]}
           onPress={() => refetch()}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Оновити дані тривог"
         >
-          <Ionicons name="refresh" size={18} color={C.blue} />
-          <Text style={[styles.refreshBtnText, { color: C.blue }]}>Оновити</Text>
+          <Ionicons name="refresh" size={16} color={C.blue} />
+          <Text style={[Typography.label, { color: C.blue }]}>Оновити</Text>
         </TouchableOpacity>
 
         {/* History */}
         {displayHistory.length > 0 && (
           <>
-            <Text style={[styles.sectionLabel, { color: C.textSecondary, marginTop: 28 }]}>
+            <Text style={[s.sectionLabel, { color: C.textMuted, marginTop: Space.section }]}>
               ІСТОРІЯ
             </Text>
-            <View style={[styles.historyCard, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
+            <View style={[s.historyCard, { backgroundColor: C.surface, ...Shadow.sm }]}>
               {displayHistory.map((entry, i) => (
                 <View key={i}>
-                  {i > 0 && <View style={[styles.sep, { backgroundColor: C.separator }]} />}
-                  <View style={styles.historyRow}>
-                    <View style={[
-                      styles.historyDot,
-                      { backgroundColor: entry.activeRegions.length > 0 ? C.danger : C.safe },
-                    ]} />
-                    <View style={styles.historyContent}>
-                      <Text style={[styles.historyTime, { color: C.textSecondary }]}>
+                  {i > 0 && <View style={[s.sep, { backgroundColor: C.separator }]} />}
+                  <View style={s.historyRow}>
+                    {/* Timeline dot + vertical line */}
+                    <View style={s.historyDotCol}>
+                      <View style={[s.historyDot, { backgroundColor: entry.activeRegions.length > 0 ? C.danger : C.safe }]} />
+                      {i < displayHistory.length - 1 && (
+                        <View style={[s.historyLine, { backgroundColor: C.separator }]} />
+                      )}
+                    </View>
+                    <View style={s.historyContent}>
+                      <Text style={[Typography.labelSm, { color: C.textMuted, marginBottom: Space.xs }]}>
                         {formatTs(entry.timestamp)}
                       </Text>
-                      <Text style={[styles.historyText, { color: C.textPrimary }]}>
+                      <Text style={[Typography.body, { color: C.textPrimary }]}>
                         {entry.activeRegions.length === 0
                           ? 'Тривогу скасовано в усіх регіонах'
                           : entry.activeRegions.join(', ')}
@@ -220,107 +211,102 @@ export default function AlarmsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// ── Styles ───────────────────────────────────────────────────────────
+
+const s = StyleSheet.create({
   container: { flex: 1 },
+
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection:  'row',
+    alignItems:     'center',
     justifyContent: 'space-between',
-    paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingTop:     Platform.OS === 'ios' ? 60 : 40,
+    paddingHorizontal: Space.xl,
+    paddingBottom:  Space.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerTitle: { fontSize: 22, fontWeight: '700' },
-  headerSub: { fontSize: 13, marginTop: 2 },
   activeBadge: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderWidth: StyleSheet.hairlineWidth,
+    alignItems:    'center',
+    gap:           Space.xs + 2,
+    borderRadius:  Radius.full,
+    paddingHorizontal: Space.md,
+    paddingVertical:   Space.sm,
+    borderWidth:   StyleSheet.hairlineWidth,
   },
-  activeDot: { width: 8, height: 8, borderRadius: 4 },
-  activeBadgeText: { fontSize: 14, fontWeight: '700' },
+  activeDot: { width: 8, height: 8, borderRadius: Radius.full },
 
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: Space.lg, paddingBottom: 48 },
 
   sectionLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 1,
-    marginBottom: 10,
+    ...Typography.label,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    marginBottom:  Space.md,
   },
 
   mapCard: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    marginBottom: 0,
-    padding: 16,
-    alignItems: 'center',
-  },
-  mapPlaceholder: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: Radius.lg,
+    overflow:     'hidden',
+    marginBottom: Space.md,
+    padding:      Space.lg,
+    alignItems:   'center',
   },
 
   noteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    marginBottom: 12,
-    paddingHorizontal: 4,
+    flexDirection:  'row',
+    alignItems:     'center',
+    gap:            Space.sm,
+    paddingVertical:   Space.sm,
+    paddingHorizontal: Space.md,
+    borderRadius:   Radius.md,
+    borderWidth:    StyleSheet.hairlineWidth,
+    marginBottom:   Space.md,
   },
-  noteText: { fontSize: 13, flex: 1 },
 
   statusBlock: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    marginBottom: 12,
-    gap: 8,
+    borderRadius: Radius.lg,
+    padding:      Space.lg,
+    marginBottom: Space.md,
+    gap:          Space.sm,
   },
-  statusBlockHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  liveDot: { width: 8, height: 8, borderRadius: 4 },
-  statusBlockTime: { fontSize: 13 },
-  statusBlockText: { fontSize: 14, lineHeight: 20 },
+  statusBlockHeader: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  liveDot: { width: 8, height: 8, borderRadius: Radius.full },
 
   refreshBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection:  'row',
+    alignItems:     'center',
     justifyContent: 'center',
-    gap: 8,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
+    gap:            Space.sm,
+    borderRadius:   Radius.lg,
+    paddingVertical: Space.md,
   },
-  refreshBtnText: { fontSize: 15, fontWeight: '600' },
 
   historyCard: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    borderRadius: Radius.lg,
+    overflow:     'hidden',
   },
   historyRow: {
     flexDirection: 'row',
-    padding: 14,
-    gap: 12,
+    padding:       Space.lg,
+    gap:           Space.md,
+  },
+  historyDotCol: {
+    alignItems: 'center',
+    paddingTop: Space.xs,
+    width:      12,
   },
   historyDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginTop: 4,
+    width:        10,
+    height:       10,
+    borderRadius: Radius.full,
+  },
+  historyLine: {
+    width:   2,
+    flex:    1,
+    marginTop: Space.xs,
+    borderRadius: 1,
   },
   historyContent: { flex: 1 },
-  historyTime: { fontSize: 12, marginBottom: 4 },
-  historyText: { fontSize: 14, lineHeight: 20 },
-  sep: { height: StyleSheet.hairlineWidth, marginLeft: 36 },
+  sep: { height: StyleSheet.hairlineWidth, marginLeft: Space.lg + 12 + Space.md },
 });
