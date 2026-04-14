@@ -6,11 +6,13 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/oblasti/alarm-service/internal/cache"
+	"github.com/oblasti/alarm-service/internal/events"
+	"github.com/oblasti/alarm-service/internal/history"
 	"github.com/oblasti/alarm-service/internal/tokens"
 	"go.uber.org/zap"
 )
 
-func NewRouter(alarmCache cache.AlarmCache, tokenStore *tokens.Store, log *zap.Logger) http.Handler {
+func NewRouter(alarmCache cache.AlarmCache, historyStore *history.Store, eventsStore *events.Store, tokenStore *tokens.Store, log *zap.Logger) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -21,8 +23,11 @@ func NewRouter(alarmCache cache.AlarmCache, tokenStore *tokens.Store, log *zap.L
 	r.Get("/health", healthHandler)
 
 	r.Route("/v1", func(r chi.Router) {
-		ah := &AlarmHandler{cache: alarmCache}
+		ah := &AlarmHandler{cache: alarmCache, history: historyStore, events: eventsStore}
 		r.Get("/alarms", ah.ListAll)
+		r.Get("/alarms/districts", ah.ListDistricts)
+		r.Get("/alarms/events", ah.ListEvents)
+		r.Get("/alarms/history", ah.ListHistory)
 		r.Get("/alarms/{oblastUID}", ah.GetByUID)
 
 		th := &TokenHandler{store: tokenStore}

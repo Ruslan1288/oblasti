@@ -12,6 +12,15 @@ export interface RegionStatus {
   is_active: boolean;
 }
 
+export interface DistrictStatus {
+  district_uid: string;
+  district_name: string;
+  oblast_name: string;
+  raion_name?: string;
+  alert_type: AlertType;
+  started_at: string;
+}
+
 export interface Shelter {
   id: string;
   name: string;
@@ -60,6 +69,28 @@ async function get<T>(url: string): Promise<T> {
 
 export const fetchAlarms = (): Promise<RegionStatus[]> =>
   get<RegionStatus[]>(ENDPOINTS.alarms);
+
+export const fetchDistricts = (): Promise<DistrictStatus[]> =>
+  get<DistrictStatus[]>(ENDPOINTS.alarmsDistricts);
+
+export interface AlarmHistoryEntry {
+  timestamp: string;
+  active_oblasts: string[];
+}
+
+export const fetchAlarmHistory = (): Promise<AlarmHistoryEntry[]> =>
+  get<AlarmHistoryEntry[]>(ENDPOINTS.alarmsHistory);
+
+export interface AlarmEvent {
+  id:          number;
+  oblast_uid:  string;
+  oblast_name: string;
+  event_type:  'alarm' | 'allclear';
+  occurred_at: string;
+}
+
+export const fetchAlarmEvents = (): Promise<AlarmEvent[]> =>
+  get<AlarmEvent[]>(ENDPOINTS.alarmEvents);
 
 export const fetchSheltersNearby = (lat: number, lon: number, radius = 2000): Promise<Shelter[]> =>
   get<Shelter[]>(`${ENDPOINTS.sheltersNearby}?lat=${lat}&lon=${lon}&radius=${radius}`);
@@ -157,15 +188,29 @@ export async function fetchOutageSmart(
 export const fetchCurfews = (): Promise<Curfew[]> =>
   get<Curfew[]>(ENDPOINTS.curfews);
 
+export const lookupGroupByAddress = async (
+  street: string,
+  house: string,
+): Promise<{ groupNumber: number; subgroup: string | null } | null> => {
+  try {
+    const res = await fetch(ENDPOINTS.outageAddress(street, house));
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
+    return res.json() as Promise<{ groupNumber: number; subgroup: string | null }>;
+  } catch {
+    return null;
+  }
+};
+
 export const registerPushToken = async (
   token: string,
-  oblastUid: string,
   platform: 'ios' | 'android',
+  watchedOblasts: string[] = [],
 ): Promise<void> => {
   await fetch(ENDPOINTS.registerToken, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, oblast_uid: oblastUid, platform }),
+    body: JSON.stringify({ token, platform, watched_oblasts: watchedOblasts }),
   });
 };
 

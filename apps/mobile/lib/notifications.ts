@@ -1,6 +1,5 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { KYIV_OBLAST_UID } from '@/constants/api';
 import { registerPushToken } from './api';
 
 Notifications.setNotificationHandler({
@@ -13,7 +12,7 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function requestPermissionsAndRegister(): Promise<string | null> {
+export async function requestPermissionsAndRegister(watchedOblasts: string[] = []): Promise<string | null> {
   const { status: existing } = await Notifications.getPermissionsAsync();
   let finalStatus = existing;
 
@@ -32,11 +31,13 @@ export async function requestPermissionsAndRegister(): Promise<string | null> {
   if (finalStatus !== 'granted') return null;
 
   try {
-    const tokenData = await Notifications.getExpoPushTokenAsync();
+    const tokenData = await Notifications.getExpoPushTokenAsync({
+      projectId: 'c782a857-79f7-41ca-8635-3169c8dcb5ed',
+    });
     const token = tokenData.data;
 
     const platform = Platform.OS === 'ios' ? 'ios' : 'android';
-    await registerPushToken(token, KYIV_OBLAST_UID, platform);
+    await registerPushToken(token, platform, watchedOblasts);
 
     return token;
   } catch (e) {

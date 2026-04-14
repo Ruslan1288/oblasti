@@ -57,6 +57,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c782a857-79f7-41ca-8635-3169c8dcb5ed"
+      }
+    },
+    "owner": "ruslan1288"
   }
 }

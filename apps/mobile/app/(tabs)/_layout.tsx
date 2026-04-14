@@ -15,7 +15,6 @@ interface TabConfig {
 const TABS: TabConfig[] = [
   { name: 'index',    label: 'Огляд',    icon: 'home-outline',          iconFocused: 'home' },
   { name: 'alarms',   label: 'Тривоги',  icon: 'warning-outline',       iconFocused: 'warning' },
-  { name: 'map',      label: 'Укриття',  icon: 'shield-outline',        iconFocused: 'shield' },
   { name: 'outage',   label: 'Графік',   icon: 'flash-outline',         iconFocused: 'flash' },
   { name: 'settings', label: 'Профіль',  icon: 'person-circle-outline', iconFocused: 'person-circle' },
 ];
@@ -54,10 +53,8 @@ export default function TabsLayout() {
           }}
         />
       ))}
-      <Tabs.Screen
-        name="weather-detail"
-        options={{ href: null }}
-      />
+      <Tabs.Screen name="map"            options={{ href: null }} />
+      <Tabs.Screen name="weather-detail" options={{ href: null }} />
     </Tabs>
   );
 }

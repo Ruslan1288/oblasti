@@ -6,31 +6,40 @@ import (
 	"time"
 
 	"github.com/oblasti/alarm-service/internal/cache"
+	"github.com/oblasti/alarm-service/internal/events"
+	"github.com/oblasti/alarm-service/internal/history"
 	"github.com/oblasti/alarm-service/internal/model"
 	"github.com/oblasti/alarm-service/internal/notify"
+	"github.com/oblasti/alarm-service/internal/tokens"
 	"go.uber.org/zap"
 )
 
 type Poller struct {
-	client   *APIClient
-	cache    cache.AlarmCache
-	pusher   notify.Pusher
-	interval time.Duration
-	log      *zap.Logger
+	client     *APIClient
+	cache      cache.AlarmCache
+	history    *history.Store
+	events     *events.Store
+	pusher     notify.Pusher
+	tokenStore *tokens.Store
+	interval   time.Duration
+	log        *zap.Logger
 
 	prev map[string]model.RegionStatus
 	etag string
 }
 
-func NewPoller(client *APIClient, c cache.AlarmCache, pusher notify.Pusher,
-	interval time.Duration, log *zap.Logger) *Poller {
+func NewPoller(client *APIClient, c cache.AlarmCache, h *history.Store, ev *events.Store, pusher notify.Pusher,
+	tokenStore *tokens.Store, interval time.Duration, log *zap.Logger) *Poller {
 	return &Poller{
-		client:   client,
-		cache:    c,
-		pusher:   pusher,
-		interval: interval,
-		log:      log,
-		prev:     make(map[string]model.RegionStatus),
+		client:     client,
+		cache:      c,
+		history:    h,
+		events:     ev,
+		pusher:     pusher,
+		tokenStore: tokenStore,
+		interval:   interval,
+		log:        log,
+		prev:       make(map[string]model.RegionStatus),
 	}
 }
 
@@ -71,6 +80,40 @@ func (p *Poller) poll(ctx context.Context) {
 		p.log.Error("cache set all statuses failed", zap.Error(err))
 	}
 
+	districts := p.buildDistricts(alerts)
+	if err := p.cache.SetAllDistricts(ctx, districts); err != nil {
+		p.log.Error("cache set districts failed", zap.Error(err))
+	}
+
+	if len(transitions) > 0 {
+		now := time.Now().UTC()
+
+		active := make([]string, 0, len(curr))
+		for _, s := range curr {
+			active = append(active, s.OblastTitle)
+		}
+		entry := model.HistoryEntry{Timestamp: now, ActiveOblasts: active}
+		if err := p.history.Push(ctx, entry); err != nil {
+			p.log.Error("push history to postgres failed", zap.Error(err))
+		}
+
+		for _, t := range transitions {
+			eventType := "allclear"
+			if t.activated {
+				eventType = "alarm"
+			}
+			ev := model.AlarmEvent{
+				OblastUID:  t.status.OblastUID,
+				OblastName: t.status.OblastTitle,
+				EventType:  eventType,
+				OccurredAt: now,
+			}
+			if err := p.events.Push(ctx, ev); err != nil {
+				p.log.Error("push alarm event failed", zap.Error(err))
+			}
+		}
+	}
+
 	for _, t := range transitions {
 		p.sendPush(ctx, t)
 	}
@@ -81,21 +124,47 @@ type transition struct {
 	activated bool
 }
 
+func (p *Poller) buildDistricts(alerts []model.Alert) []model.DistrictStatus {
+	seen := make(map[string]bool)
+	var districts []model.DistrictStatus
+	for _, a := range alerts {
+		// Включаємо h=громада, r=район, c=місто — все крім o=область
+		if a.LocationType == "o" || a.LocationUID == 0 || a.OblastName == "" {
+			continue
+		}
+		uid := fmt.Sprintf("%d", a.LocationUID)
+		if seen[uid] {
+			continue
+		}
+		seen[uid] = true
+		districts = append(districts, model.DistrictStatus{
+			DistrictUID:  uid,
+			DistrictName: a.LocationName,
+			OblastName:   a.OblastName,
+			RaionName:    a.RaionName,
+			AlertType:    model.AlertTypeFromInt(a.AlertTypeInt),
+			Since:        time.Unix(a.StartedAt, 0).UTC(),
+		})
+	}
+	return districts
+}
+
 func (p *Poller) buildCurrentState(alerts []model.Alert) map[string]model.RegionStatus {
 	now := time.Now().UTC()
 	curr := make(map[string]model.RegionStatus)
 	for _, a := range alerts {
-		if a.LocationOblastUID == "" || a.FinishedAt != nil {
+		// Беремо тільки oblast-рівень (t="o") — це тривога на весь регіон
+		if a.LocationType != "o" || a.LocationUID == 0 {
 			continue
 		}
-		uid := a.LocationOblastUID
+		uid := fmt.Sprintf("%d", a.LocationUID)
 		if _, exists := curr[uid]; !exists {
-			since := a.StartedAt
+			since := time.Unix(a.StartedAt, 0).UTC()
 			curr[uid] = model.RegionStatus{
 				OblastUID:   uid,
-				OblastTitle: a.LocationOblast,
+				OblastTitle: a.LocationName,
 				Active:      true,
-				AlertType:   a.AlertType,
+				AlertType:   model.AlertTypeFromInt(a.AlertTypeInt),
 				Since:       &since,
 				UpdatedAt:   now,
 			}
@@ -132,7 +201,6 @@ func (p *Poller) diffStates(prev, curr map[string]model.RegionStatus) []transiti
 }
 
 func (p *Poller) sendPush(ctx context.Context, t transition) {
-	topic := "alarm." + t.status.OblastUID
 	var title, body string
 
 	if t.activated {
@@ -150,9 +218,25 @@ func (p *Poller) sendPush(ctx context.Context, t transition) {
 		"screen":     "alarm",
 	}
 
-	if err := p.pusher.SendToTopic(ctx, topic, title, body, data); err != nil {
+	deviceTokens, err := p.tokenStore.GetTokensForOblast(ctx, t.status.OblastUID)
+	if err != nil {
+		p.log.Error("get tokens for oblast failed",
+			zap.String("oblast_uid", t.status.OblastUID),
+			zap.Error(err),
+		)
+		return
+	}
+
+	if len(deviceTokens) == 0 {
+		p.log.Info("no tokens for oblast, skipping push",
+			zap.String("oblast", t.status.OblastTitle),
+		)
+		return
+	}
+
+	if err := p.pusher.SendToTokens(ctx, deviceTokens, title, body, data); err != nil {
 		p.log.Error("send push failed",
-			zap.String("topic", topic),
+			zap.String("oblast", t.status.OblastTitle),
 			zap.Bool("activated", t.activated),
 			zap.Error(err),
 		)
@@ -160,6 +244,7 @@ func (p *Poller) sendPush(ctx context.Context, t transition) {
 		p.log.Info("push sent",
 			zap.String("oblast", t.status.OblastTitle),
 			zap.Bool("activated", t.activated),
+			zap.Int("tokens", len(deviceTokens)),
 		)
 	}
 }

@@ -9,11 +9,16 @@ export const API = {
 
 export const ENDPOINTS = {
   alarms: `${API.alarm}/v1/alarms`,
+  alarmsDistricts: `${API.alarm}/v1/alarms/districts`,
+  alarmsHistory: `${API.alarm}/v1/alarms/history`,
+  alarmEvents:   `${API.alarm}/v1/alarms/events`,
   registerToken: `${API.alarm}/v1/tokens`,
   sheltersNearby: `${API.shelters}/v1/shelters/nearby`,
   sheltersGeoJSON: `${API.shelters}/v1/shelters/geojson/kyiv-oblast.json`,
   outageSchedule: (group: string, date: string) =>
     `${API.outage}/v1/schedules/group/${encodeURIComponent(group)}?date=${date}`,
+  outageAddress: (street: string, house: string) =>
+    `${API.outage}/v1/schedules/address?street=${encodeURIComponent(street)}&house=${encodeURIComponent(house)}`,
   curfews: `${API.curfew}/v1/curfews`,
 } as const;
 

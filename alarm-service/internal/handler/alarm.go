@@ -6,10 +6,15 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/oblasti/alarm-service/internal/cache"
+	"github.com/oblasti/alarm-service/internal/events"
+	"github.com/oblasti/alarm-service/internal/history"
+	"github.com/oblasti/alarm-service/internal/model"
 )
 
 type AlarmHandler struct {
-	cache cache.AlarmCache
+	cache   cache.AlarmCache
+	history *history.Store
+	events  *events.Store
 }
 
 func (h *AlarmHandler) ListAll(w http.ResponseWriter, r *http.Request) {
@@ -19,6 +24,39 @@ func (h *AlarmHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, statuses)
+}
+
+func (h *AlarmHandler) ListEvents(w http.ResponseWriter, r *http.Request) {
+	entries, err := h.events.GetRecent(r.Context(), 100)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to get events")
+		return
+	}
+	if entries == nil {
+		entries = []model.AlarmEvent{}
+	}
+	writeJSON(w, http.StatusOK, entries)
+}
+
+func (h *AlarmHandler) ListHistory(w http.ResponseWriter, r *http.Request) {
+	entries, err := h.history.GetRecent(r.Context(), 50)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to get history")
+		return
+	}
+	if entries == nil {
+		entries = []model.HistoryEntry{}
+	}
+	writeJSON(w, http.StatusOK, entries)
+}
+
+func (h *AlarmHandler) ListDistricts(w http.ResponseWriter, r *http.Request) {
+	districts, err := h.cache.GetAllDistricts(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to get districts")
+		return
+	}
+	writeJSON(w, http.StatusOK, districts)
 }
 
 func (h *AlarmHandler) GetByUID(w http.ResponseWriter, r *http.Request) {

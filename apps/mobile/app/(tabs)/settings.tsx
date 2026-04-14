@@ -1,587 +1,282 @@
-import { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  TextInput,
   Switch,
   TouchableOpacity,
-  Modal,
-  FlatList,
-  SafeAreaView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
-import { useAppStore, KYIV_OBLAST_DISTRICTS } from '@/lib/store';
-import { UKRAINE_OBLASTS } from '@/constants/ukraine-map';
+import { useAppStore } from '@/lib/store';
 import type { ThemeColors } from '@/constants/colors';
-import { Typography } from '@/constants/typography';
-import { Space, Radius, Shadow } from '@/constants/spacing';
+import { Space, Shadow } from '@/constants/spacing';
 
-// ── Shared sub-components ─────────────────────────────────────────────────────
+// ─── Section ──────────────────────────────────────────────────────────────────
 
-function SectionTitle({ title, C }: { title: string; C: ThemeColors }) {
+function Section({ title, children, C }: { title: string; children: React.ReactNode; C: ThemeColors }) {
   return (
-    <Text style={[s.sectionTitle, { color: C.textMuted }]}>{title}</Text>
+    <View style={s.section}>
+      <Text style={[s.sectionLabel, { color: C.textMuted }]}>{title.toUpperCase()}</Text>
+      {/* Double-Bezel shell */}
+      <View style={[s.shell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
+        <View style={[s.core, { backgroundColor: C.surface }]}>
+          {children}
+        </View>
+      </View>
+    </View>
   );
 }
 
-function ListRow({
-  icon, label, sublabel, value, onPress, right, C, danger,
+// ─── Row ──────────────────────────────────────────────────────────────────────
+
+function Row({
+  icon, iconBg, label, sublabel, value, right, onPress, C, danger = false,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name'];
+  iconBg?: string;
   label: string;
   sublabel?: string;
   value?: string;
-  onPress?: () => void;
   right?: React.ReactNode;
+  onPress?: () => void;
   C: ThemeColors;
   danger?: boolean;
 }) {
-  const labelColor = danger ? C.danger : C.textPrimary;
-  const Inner = (
-    <View style={s.listRow}>
-      <View style={[s.listRowIconWrap, { backgroundColor: danger ? C.dangerDim : C.separator + '80' }]}>
-        <Ionicons name={icon} size={16} color={danger ? C.danger : C.textSecondary} />
+  const content = (
+    <View style={s.row}>
+      <View style={[s.iconWrap, { backgroundColor: iconBg ?? C.surfaceBorder + '70' }]}>
+        <Ionicons name={icon} size={15} color={danger ? C.danger : C.textSecondary} />
       </View>
-      <View style={s.listRowContent}>
-        <Text style={[Typography.body, { color: labelColor }]}>{label}</Text>
-        {sublabel && (
-          <Text style={[Typography.labelSm, { color: C.textMuted, marginTop: 1 }]}>{sublabel}</Text>
-        )}
+      <View style={s.rowContent}>
+        <Text style={[s.rowLabel, { color: danger ? C.danger : C.textPrimary }]}>{label}</Text>
+        {sublabel ? <Text style={[s.rowSub, { color: C.textMuted }]}>{sublabel}</Text> : null}
       </View>
-      {value !== undefined && (
-        <Text style={[Typography.bodySm, { color: C.textSecondary }]}>{value}</Text>
-      )}
+      {value !== undefined && <Text style={[s.rowValue, { color: C.textSecondary }]}>{value}</Text>}
       {right}
-      {onPress && !right && (
-        <Ionicons name="chevron-forward" size={15} color={C.textMuted} />
-      )}
+      {onPress && !right && <Ionicons name="chevron-forward" size={14} color={C.textMuted} />}
     </View>
   );
   return onPress
-    ? <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button">{Inner}</TouchableOpacity>
-    : Inner;
+    ? <TouchableOpacity onPress={onPress} activeOpacity={0.7}>{content}</TouchableOpacity>
+    : content;
 }
 
-function ToggleRow({
-  icon, label, sublabel, value, onToggle, C,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  label: string;
-  sublabel?: string;
-  value: boolean;
-  onToggle: (v: boolean) => void;
-  C: ThemeColors;
-}) {
-  return (
-    <ListRow
-      icon={icon} label={label} sublabel={sublabel} C={C}
-      right={
-        <Switch
-          value={value}
-          onValueChange={onToggle}
-          trackColor={{ false: C.surfaceBorder, true: C.blue }}
-          thumbColor="#fff"
-          ios_backgroundColor={C.surfaceBorder}
-        />
-      }
-    />
-  );
+function Sep({ C }: { C: ThemeColors }) {
+  return <View style={[s.sep, { backgroundColor: C.separator }]} />;
 }
 
-// ── Main screen ───────────────────────────────────────────────────────────────
+// ─── Main screen ──────────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
   const C = useTheme();
-  const {
-    prefs,
-    setDistrict, setOutageGroup, setAddress,
-    setNotifyAlarm, setNotifyCurfew, setNotifyOutage,
-    setTheme, setOutageSource, setWatchedOblasts,
-  } = useAppStore();
-
-  const [districtModal,    setDistrictModal]    = useState(false);
-  const [oblastModal,      setOblastModal]      = useState(false);
-  const [draftWatched,     setDraftWatched]     = useState<string[]>([]);
-  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
-
-  const ALL_IDS = UKRAINE_OBLASTS.map((o) => o.id);
-
-  const openOblastModal = useCallback(() => {
-    setDraftWatched(prefs.watchedOblasts.length === 0 ? ALL_IDS : [...prefs.watchedOblasts]);
-    setOblastModal(true);
-  }, [prefs.watchedOblasts]);
-
-  const saveOblasts = useCallback(() => {
-    const allSelected = draftWatched.length === ALL_IDS.length;
-    setWatchedOblasts(allSelected ? [] : draftWatched);
-    setOblastModal(false);
-  }, [draftWatched, setWatchedOblasts]);
-
-  const toggleOblast = useCallback((id: string) => {
-    setDraftWatched((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  }, []);
-
-  const draftAllSelected = draftWatched.length === ALL_IDS.length;
-  const toggleAll = useCallback(() => {
-    setDraftWatched(draftAllSelected ? [] : ALL_IDS);
-  }, [draftAllSelected]);
-
-  const watchedLabel =
-    prefs.watchedOblasts.length === 0 || prefs.watchedOblasts.length === UKRAINE_OBLASTS.length
-      ? 'Всі регіони'
-      : `${prefs.watchedOblasts.length} з ${UKRAINE_OBLASTS.length}`;
-
-  const handleDownload = async () => {
-    setDownloadProgress(0);
-    for (let i = 10; i <= 100; i += 10) {
-      await new Promise((r) => setTimeout(r, 180));
-      setDownloadProgress(i);
-    }
-    setTimeout(() => setDownloadProgress(null), 2000);
-  };
+  const { prefs, setNotifyAlarm, setNotifyCurfew, setNotifyOutage, setTheme } = useAppStore();
 
   const isDark = prefs.theme === 'dark';
 
   return (
     <View style={[s.container, { backgroundColor: C.bg }]}>
-      {/* Header */}
-      <View style={[s.header, { borderBottomColor: C.separator }]}>
-        <Text style={[Typography.h2, { color: C.textPrimary }]}>Профіль</Text>
+      {/* ── Header ── */}
+      <View style={s.header}>
+        <Text style={[s.eyebrow, { color: C.textMuted }]}>ПРОФІЛЬ</Text>
+        <Text style={[s.title, { color: C.textPrimary }]}>Налаштування</Text>
       </View>
 
-      <ScrollView contentContainerStyle={s.content}>
-
-        {/* ── Location ── */}
-        <SectionTitle title="Локація" C={C} />
-        <View style={[s.card, { backgroundColor: C.surface, ...Shadow.sm }]}>
-          <ListRow
-            icon="location-outline"
-            label="Район"
-            value={prefs.district || 'Не обрано'}
-            onPress={() => setDistrictModal(true)}
-            C={C}
-          />
-          <View style={[s.sep, { backgroundColor: C.separator }]} />
-          <View style={s.listRow}>
-            <View style={[s.listRowIconWrap, { backgroundColor: C.separator + '80' }]}>
-              <Ionicons name="flash-outline" size={16} color={C.textSecondary} />
-            </View>
-            <View style={s.listRowContent}>
-              <Text style={[Typography.body, { color: C.textPrimary }]}>Джерело графіку ДТЕК</Text>
-            </View>
-            <TouchableOpacity
-              style={[s.segmentToggle, { borderColor: C.surfaceBorder, backgroundColor: C.bg }]}
-              onPress={() => setOutageSource(prefs.outageSource === 'oblast' ? 'city' : 'oblast')}
-              activeOpacity={0.8}
-            >
-              <View style={[s.segmentOption, prefs.outageSource === 'oblast' && { backgroundColor: C.blue }]}>
-                <Text style={[Typography.caption, { color: prefs.outageSource === 'oblast' ? '#fff' : C.textMuted, fontWeight: '600' }]}>ОБЛ</Text>
-              </View>
-              <View style={[s.segmentOption, prefs.outageSource === 'city' && { backgroundColor: C.blue }]}>
-                <Text style={[Typography.caption, { color: prefs.outageSource === 'city' ? '#fff' : C.textMuted, fontWeight: '600' }]}>КИЇВ</Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-          <View style={[s.sep, { backgroundColor: C.separator }]} />
-          <View style={s.inputRow}>
-            <View style={[s.listRowIconWrap, { backgroundColor: C.separator + '80' }]}>
-              <Ionicons name="home-outline" size={16} color={C.textSecondary} />
-            </View>
-            <View style={s.listRowContent}>
-              <Text style={[Typography.labelSm, { color: C.textMuted, marginBottom: Space.xs }]}>Адреса</Text>
-              <TextInput
-                style={[Typography.body, s.input, { color: C.textPrimary, borderBottomColor: C.inputBorder }]}
-                value={prefs.address}
-                onChangeText={setAddress}
-                placeholder="вул. Хрещатик, 1"
-                placeholderTextColor={C.textMuted}
-                returnKeyType="done"
-                accessibilityLabel="Введіть адресу"
-              />
-            </View>
-          </View>
-          <View style={[s.sep, { backgroundColor: C.separator }]} />
-          <View style={s.inputRow}>
-            <View style={[s.listRowIconWrap, { backgroundColor: C.separator + '80' }]}>
-              <Ionicons name="flash-outline" size={16} color={C.textSecondary} />
-            </View>
-            <View style={s.listRowContent}>
-              <Text style={[Typography.labelSm, { color: C.textMuted, marginBottom: Space.xs }]}>Група відключень</Text>
-              <TextInput
-                style={[Typography.body, s.input, { color: C.textPrimary, borderBottomColor: C.inputBorder }]}
-                value={prefs.outageGroup}
-                onChangeText={setOutageGroup}
-                placeholder="напр. 3.1"
-                placeholderTextColor={C.textMuted}
-                keyboardType="numbers-and-punctuation"
-                returnKeyType="done"
-                accessibilityLabel="Введіть групу відключень"
-              />
-            </View>
-          </View>
-        </View>
+      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
 
         {/* ── Appearance ── */}
-        <SectionTitle title="Зовнішній вигляд" C={C} />
-        <View style={[s.card, { backgroundColor: C.surface, ...Shadow.sm }]}>
-          <View style={s.listRow}>
-            <View style={[s.listRowIconWrap, { backgroundColor: C.separator + '80' }]}>
-              <Ionicons name={isDark ? 'moon' : 'sunny-outline'} size={16} color={C.textSecondary} />
+        <Section title="Зовнішній вигляд" C={C}>
+          <View style={s.row}>
+            <View style={[s.iconWrap, { backgroundColor: C.blue + '18' }]}>
+              <Ionicons name={isDark ? 'moon' : 'sunny-outline'} size={15} color={C.blue} />
             </View>
-            <Text style={[Typography.body, s.flexFill, { color: C.textPrimary }]}>
+            <Text style={[s.rowLabel, s.rowContent, { color: C.textPrimary }]}>
               {isDark ? 'Темна тема' : 'Світла тема'}
             </Text>
+            {/* Segmented theme toggle (Button-in-Button style) */}
             <TouchableOpacity
-              style={[s.segmentToggle, { borderColor: C.surfaceBorder, backgroundColor: C.bg }]}
+              style={[s.themeToggle, { backgroundColor: C.bg, borderColor: C.surfaceBorder }]}
               onPress={() => setTheme(isDark ? 'light' : 'dark')}
               activeOpacity={0.8}
-              accessibilityRole="switch"
-              accessibilityLabel={isDark ? 'Перемкнути на світлу тему' : 'Перемкнути на темну тему'}
             >
-              <View style={[s.segmentOption, !isDark && { backgroundColor: C.blue }]}>
-                <Ionicons name="sunny" size={14} color={!isDark ? '#fff' : C.textMuted} />
+              <View style={[s.themeOption, !isDark && { backgroundColor: C.blue }]}>
+                <Ionicons name="sunny" size={13} color={!isDark ? '#fff' : C.textMuted} />
               </View>
-              <View style={[s.segmentOption, isDark && { backgroundColor: C.blue }]}>
-                <Ionicons name="moon" size={14} color={isDark ? '#fff' : C.textMuted} />
+              <View style={[s.themeOption, isDark && { backgroundColor: C.blue }]}>
+                <Ionicons name="moon" size={13} color={isDark ? '#fff' : C.textMuted} />
               </View>
             </TouchableOpacity>
           </View>
-        </View>
+        </Section>
 
         {/* ── Notifications ── */}
-        <SectionTitle title="Сповіщення" C={C} />
-        <View style={[s.card, { backgroundColor: C.surface, ...Shadow.sm }]}>
-          <ToggleRow
+        <Section title="Сповіщення" C={C}>
+          <Row
             icon="warning-outline"
+            iconBg={C.danger + '18'}
             label="Повітряна тривога"
             sublabel="Критичний звуковий сигнал"
-            value={prefs.notifyAlarm}
-            onToggle={setNotifyAlarm}
             C={C}
+            right={
+              <Switch value={prefs.notifyAlarm} onValueChange={setNotifyAlarm}
+                trackColor={{ false: C.surfaceBorder, true: C.blue }}
+                thumbColor="#fff" ios_backgroundColor={C.surfaceBorder}
+              />
+            }
           />
-          <View style={[s.sep, { backgroundColor: C.separator }]} />
-          <ListRow
-            icon="map-outline"
-            label="Регіони тривог"
-            sublabel="Отримувати сповіщення"
-            value={watchedLabel}
-            onPress={openOblastModal}
-            C={C}
-          />
-          <View style={[s.sep, { backgroundColor: C.separator }]} />
-          <ToggleRow
+          <Sep C={C} />
+          <Row
             icon="moon-outline"
+            iconBg={C.blue + '15'}
             label="Комендантська година"
             sublabel="Нагадування за 30 хвилин"
-            value={prefs.notifyCurfew}
-            onToggle={setNotifyCurfew}
             C={C}
+            right={
+              <Switch value={prefs.notifyCurfew} onValueChange={setNotifyCurfew}
+                trackColor={{ false: C.surfaceBorder, true: C.blue }}
+                thumbColor="#fff" ios_backgroundColor={C.surfaceBorder}
+              />
+            }
           />
-          <View style={[s.sep, { backgroundColor: C.separator }]} />
-          <ToggleRow
+          <Sep C={C} />
+          <Row
             icon="flash-outline"
+            iconBg={C.warning ? C.warning + '18' : C.blue + '15'}
             label="Графік відключень"
             sublabel="Нагадування перед відключенням"
-            value={prefs.notifyOutage}
-            onToggle={setNotifyOutage}
             C={C}
-          />
-        </View>
-
-        {/* ── Offline ── */}
-        <SectionTitle title="Офлайн" C={C} />
-        <View style={[s.card, { backgroundColor: C.surface, ...Shadow.sm }]}>
-          <TouchableOpacity
-            style={s.listRow}
-            onPress={handleDownload}
-            disabled={downloadProgress !== null}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-          >
-            <View style={[s.listRowIconWrap, { backgroundColor: C.separator + '80' }]}>
-              <Ionicons name="cloud-download-outline" size={16} color={C.textSecondary} />
-            </View>
-            <View style={s.listRowContent}>
-              <Text style={[Typography.body, { color: C.textPrimary }]}>
-                {downloadProgress !== null ? `Завантаження... ${downloadProgress}%` : 'Офлайн-карта укриттів'}
-              </Text>
-              <Text style={[Typography.labelSm, { color: C.textMuted, marginTop: 1 }]}>
-                Доступ без інтернету
-              </Text>
-            </View>
-            {downloadProgress === null
-              ? <Ionicons name="chevron-forward" size={15} color={C.textMuted} />
-              : <Text style={[Typography.label, { color: C.blue }]}>{downloadProgress}%</Text>
+            right={
+              <Switch value={prefs.notifyOutage} onValueChange={setNotifyOutage}
+                trackColor={{ false: C.surfaceBorder, true: C.blue }}
+                thumbColor="#fff" ios_backgroundColor={C.surfaceBorder}
+              />
             }
-          </TouchableOpacity>
-          {downloadProgress !== null && (
-            <View style={[s.progressBar, { backgroundColor: C.surfaceBorder }]}>
-              <View style={[s.progressFill, { width: `${downloadProgress}%` as any, backgroundColor: C.blue }]} />
-            </View>
-          )}
-        </View>
+          />
+        </Section>
 
         {/* ── About ── */}
-        <SectionTitle title="Про застосунок" C={C} />
-        <View style={[s.card, { backgroundColor: C.surface, ...Shadow.sm }]}>
-          <ListRow icon="information-circle-outline" label="Версія" value="1.0.0" C={C} />
-          <View style={[s.sep, { backgroundColor: C.separator }]} />
-          <ListRow
+        <Section title="Про застосунок" C={C}>
+          <Row
+            icon="information-circle-outline"
+            label="Версія"
+            value="1.0.0"
+            C={C}
+          />
+          <Sep C={C} />
+          <Row
             icon="shield-checkmark-outline"
+            iconBg={C.safe + '20'}
             label="Київщина Безпека"
             sublabel="Слава Україні"
             C={C}
           />
-        </View>
+        </Section>
 
-        <View style={s.footer} />
+        {/* ── Data sources ── */}
+        <Section title="Джерела даних" C={C}>
+          <Row
+            icon="radio-outline"
+            iconBg={C.blue + '18'}
+            label="Дані про тривоги"
+            sublabel="alerts.in.ua — API сповіщень цивільного захисту"
+            C={C}
+          />
+          <Sep C={C} />
+          <Row
+            icon="sunny-outline"
+            iconBg={C.warning ? C.warning + '18' : C.blue + '15'}
+            label="Погодні дані"
+            sublabel="Open-Meteo — відкритий метеорологічний API"
+            C={C}
+          />
+        </Section>
+
+        <View style={{ height: 48 }} />
       </ScrollView>
-
-      {/* ── District modal ── */}
-      <Modal
-        visible={districtModal}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setDistrictModal(false)}
-      >
-        <SafeAreaView style={[s.modal, { backgroundColor: C.bg }]}>
-          <View style={[s.modalHeader, { borderBottomColor: C.separator }]}>
-            <Text style={[Typography.h3, { color: C.textPrimary }]}>Оберіть район</Text>
-            <TouchableOpacity
-              onPress={() => setDistrictModal(false)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Закрити"
-            >
-              <Ionicons name="close" size={22} color={C.textSecondary} />
-            </TouchableOpacity>
-          </View>
-          <FlatList
-            data={KYIV_OBLAST_DISTRICTS as unknown as string[]}
-            keyExtractor={(item) => item}
-            ItemSeparatorComponent={() => (
-              <View style={[s.sep, { marginLeft: Space.xl, backgroundColor: C.separator }]} />
-            )}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={[s.pickerRow, prefs.district === item && { backgroundColor: C.blueDim }]}
-                onPress={() => { setDistrict(item); setDistrictModal(false); }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: prefs.district === item }}
-              >
-                <Text style={[
-                  Typography.body,
-                  { color: prefs.district === item ? C.blue : C.textPrimary },
-                  prefs.district === item && { fontWeight: '600' },
-                ]}>
-                  {item}
-                </Text>
-                {prefs.district === item && (
-                  <Ionicons name="checkmark" size={18} color={C.blue} />
-                )}
-              </TouchableOpacity>
-            )}
-          />
-        </SafeAreaView>
-      </Modal>
-
-      {/* ── Oblast alarm regions modal ── */}
-      <Modal
-        visible={oblastModal}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setOblastModal(false)}
-      >
-        <SafeAreaView style={[s.modal, { backgroundColor: C.bg }]}>
-          <View style={[s.modalHeader, { borderBottomColor: C.separator }]}>
-            <TouchableOpacity
-              onPress={() => setOblastModal(false)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Скасувати"
-            >
-              <Text style={[Typography.body, { color: C.textSecondary }]}>Скасувати</Text>
-            </TouchableOpacity>
-            <Text style={[Typography.h3, { color: C.textPrimary }]}>Регіони тривог</Text>
-            <TouchableOpacity
-              onPress={saveOblasts}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Зберегти вибір"
-            >
-              <Text style={[Typography.body, { color: C.blue, fontWeight: '600' }]}>Зберегти</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Select all row */}
-          <TouchableOpacity
-            style={[s.pickerRow, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.separator }]}
-            onPress={toggleAll}
-            activeOpacity={0.7}
-          >
-            <View style={[
-              s.checkbox,
-              { borderColor: draftAllSelected ? C.blue : C.surfaceBorder, backgroundColor: draftAllSelected ? C.blue : 'transparent' },
-            ]}>
-              {draftAllSelected && <Ionicons name="checkmark" size={14} color="#fff" />}
-            </View>
-            <Text style={[Typography.body, { color: C.textPrimary, flex: 1, fontWeight: '600' }]}>
-              Всі регіони
-            </Text>
-            <Text style={[Typography.labelSm, { color: C.textMuted }]}>
-              {draftWatched.length} / {UKRAINE_OBLASTS.length}
-            </Text>
-          </TouchableOpacity>
-
-          <FlatList
-            data={UKRAINE_OBLASTS}
-            keyExtractor={(item) => item.id}
-            ItemSeparatorComponent={() => (
-              <View style={[s.sep, { marginLeft: Space.xl + 22 + Space.lg, backgroundColor: C.separator }]} />
-            )}
-            renderItem={({ item }) => {
-              const checked = draftWatched.includes(item.id);
-              return (
-                <TouchableOpacity
-                  style={s.pickerRow}
-                  onPress={() => toggleOblast(item.id)}
-                  activeOpacity={0.7}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked }}
-                >
-                  <View style={[
-                    s.checkbox,
-                    { borderColor: checked ? C.blue : C.surfaceBorder, backgroundColor: checked ? C.blue : 'transparent' },
-                  ]}>
-                    {checked && <Ionicons name="checkmark" size={14} color="#fff" />}
-                  </View>
-                  <Text style={[Typography.body, { color: C.textPrimary }]}>
-                    {item.nameUk} область
-                  </Text>
-                </TouchableOpacity>
-              );
-            }}
-          />
-        </SafeAreaView>
-      </Modal>
     </View>
   );
 }
 
-// ── Styles ────────────────────────────────────────────────────────────────────
+// ─── Styles ───────────────────────────────────────────────────────────────────
 
 const s = StyleSheet.create({
   container: { flex: 1 },
 
+  // ── Header ──────────────────────────────────────────────────────────────────
   header: {
-    paddingTop:     Platform.OS === 'ios' ? 60 : 40,
+    paddingTop:        Platform.OS === 'ios' ? 64 : 44,
     paddingHorizontal: Space.xl,
-    paddingBottom:  Space.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingBottom:     Space.xxl,
+  },
+  eyebrow: {
+    fontSize: 11, fontWeight: '600', letterSpacing: 1.2, marginBottom: 4,
+  },
+  title: {
+    fontSize: 34, fontWeight: '700', letterSpacing: -0.5,
   },
 
-  content: { paddingTop: Space.sm, paddingBottom: Space.section },
-  footer:  { height: 40 },
-
-  sectionTitle: {
-    ...Typography.label,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+  // ── Section ─────────────────────────────────────────────────────────────────
+  section: {
+    marginBottom: Space.xl,
+  },
+  sectionLabel: {
+    fontSize: 11, fontWeight: '600', letterSpacing: 0.8,
     paddingHorizontal: Space.xl,
-    paddingTop:    Space.xxl,
-    paddingBottom: Space.sm,
+    marginBottom: Space.sm,
   },
 
-  card: {
+  // ── Double-Bezel ────────────────────────────────────────────────────────────
+  shell: {
     marginHorizontal: Space.lg,
-    borderRadius:     Radius.lg,
-    overflow:         'hidden',
+    borderRadius:     24,
+    padding:          5,
+    borderWidth:      StyleSheet.hairlineWidth,
+    ...Shadow.sm,
   },
+  core: {
+    borderRadius: 20,
+    overflow:     'hidden',
+  },
+
+  // ── Row ─────────────────────────────────────────────────────────────────────
+  row: {
+    flexDirection:     'row',
+    alignItems:        'center',
+    paddingHorizontal: Space.lg,
+    paddingVertical:   13,
+    gap:               Space.md,
+    minHeight:         54,
+  },
+  iconWrap: {
+    width:          32,
+    height:         32,
+    borderRadius:   10,
+    alignItems:     'center',
+    justifyContent: 'center',
+  },
+  rowContent: { flex: 1 },
+  rowLabel: { fontSize: 15, fontWeight: '500', letterSpacing: -0.1 },
+  rowSub:   { fontSize: 12, marginTop: 2 },
+  rowValue: { fontSize: 14 },
 
   sep: { height: StyleSheet.hairlineWidth, marginLeft: Space.lg + 32 + Space.md },
 
-  listRow: {
-    flexDirection:  'row',
-    alignItems:     'center',
-    paddingHorizontal: Space.lg,
-    paddingVertical:   Space.md + 1,
-    minHeight:      52,
-    gap:            Space.md,
-  },
-  listRowIconWrap: {
-    width:          32,
-    height:         32,
-    borderRadius:   Radius.sm,
-    alignItems:     'center',
-    justifyContent: 'center',
-  },
-  listRowContent: { flex: 1 },
-  flexFill: { flex: 1 },
-
-  inputRow: {
+  // ── Theme toggle ────────────────────────────────────────────────────────────
+  themeToggle: {
     flexDirection: 'row',
-    alignItems:    'flex-start',
-    paddingHorizontal: Space.lg,
-    paddingVertical:   Space.md,
-    gap:           Space.md,
-    minHeight:     60,
-  },
-  input: {
-    paddingVertical:  Space.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    marginTop:        2,
-  },
-
-  // Segmented control (theme + outage source)
-  segmentToggle: {
-    flexDirection: 'row',
-    borderRadius:  Radius.full,
+    borderRadius:  999,
     borderWidth:   StyleSheet.hairlineWidth,
-    overflow:      'hidden',
+    padding:       3,
+    gap:           2,
   },
-  segmentOption: {
-    width:          38,
-    height:         32,
+  themeOption: {
+    width:          34,
+    height:         28,
+    borderRadius:   999,
     alignItems:     'center',
     justifyContent: 'center',
   },
 
-  // Progress bar
-  progressPct:  {},
-  progressBar:  { height: 3, marginHorizontal: Space.lg, marginBottom: Space.md, borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 2 },
-
-  // Modal
-  modal: { flex: 1 },
-  modalHeader: {
-    flexDirection:  'row',
-    alignItems:     'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Space.xl,
-    paddingVertical:   Space.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-
-  pickerRow: {
-    flexDirection:  'row',
-    alignItems:     'center',
-    paddingHorizontal: Space.xl,
-    paddingVertical:   Space.md,
-    minHeight:      50,
-    gap:            Space.lg,
-  },
-  checkbox: {
-    width:        22,
-    height:       22,
-    borderRadius: Radius.sm,
-    borderWidth:  1.5,
-    alignItems:   'center',
-    justifyContent: 'center',
-  },
+  content: { paddingTop: Space.sm },
 });

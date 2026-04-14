@@ -1,43 +1,43 @@
 export const DarkColors = {
-  bg:               '#0F172A',
-  surface:          '#1E293B',
-  surfaceElevated:  '#334155',
-  surfaceBorder:    '#334155',
+  bg:               '#0A0A0A',   // near-black, no blue tint
+  surface:          '#1C1C1E',   // iOS dark surface
+  surfaceElevated:  '#2C2C2E',   // elevated card
+  surfaceBorder:    '#3A3A3C',   // neutral grey border
 
   blue:             '#3B82F6',
-  blueDim:          '#1E3A5F',
+  blueDim:          '#1A2840',
   blueMuted:        '#60A5FA',
 
   yellow:           '#EAB308',
-  yellowDim:        '#422006',
+  yellowDim:        '#2D2000',
 
-  danger:           '#EF4444',
-  dangerDim:        '#450A0A',
-  dangerBorder:     '#7F1D1D',
+  danger:           '#FF453A',   // iOS red
+  dangerDim:        '#2D0F0D',
+  dangerBorder:     '#5C1A17',
 
-  safe:             '#22C55E',
-  safeDim:          '#052E16',
-  safeBorder:       '#14532D',
+  safe:             '#32D74B',   // iOS green
+  safeDim:          '#0D2B14',
+  safeBorder:       '#1A5C2A',
 
-  warning:          '#F59E0B',
-  warningDim:       '#431407',
-  warningBorder:    '#78350F',
+  warning:          '#FF9F0A',   // iOS orange/amber
+  warningDim:       '#2D1A00',
+  warningBorder:    '#5C3500',
 
-  textPrimary:      '#F8FAFC',
-  textSecondary:    '#CBD5E1',
-  textMuted:        '#94A3B8',
+  textPrimary:      '#F2F2F7',   // iOS label
+  textSecondary:    '#AEAEB2',   // iOS secondaryLabel
+  textMuted:        '#636366',   // iOS tertiaryLabel
   textOnBlue:       '#FFFFFF',
   textOnYellow:     '#1C1917',
 
-  tabBg:            '#1E293B',
-  tabBorder:        '#334155',
+  tabBg:            '#1C1C1E',
+  tabBorder:        '#3A3A3C',
   tabActive:        '#3B82F6',
-  tabInactive:      '#64748B',
+  tabInactive:      '#636366',
 
-  separator:        '#1E293B',
-  inputBg:          '#1E293B',
-  inputBorder:      '#475569',
-  overlay:          'rgba(0,0,0,0.6)',
+  separator:        '#2C2C2E',
+  inputBg:          '#1C1C1E',
+  inputBorder:      '#3A3A3C',
+  overlay:          'rgba(0,0,0,0.75)',
 } as const;
 
 export const LightColors = {

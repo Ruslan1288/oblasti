@@ -11,16 +11,19 @@ import (
 )
 
 const (
-	keyPrefix   = "alarm:state:"
-	keyAll      = "alarm:state:all"
-	stateTTL    = 5 * time.Minute
-	allStateTTL = 60 * time.Second
+	keyPrefix       = "alarm:state:"
+	keyAll          = "alarm:state:all"
+	keyAllDistricts = "alarm:districts:all"
+	stateTTL        = 5 * time.Minute
+	allStateTTL     = 60 * time.Second
 )
 
 type AlarmCache interface {
 	GetStatus(ctx context.Context, oblastUID string) (*model.RegionStatus, error)
 	GetAllStatuses(ctx context.Context) ([]model.RegionStatus, error)
 	SetAllStatuses(ctx context.Context, statuses map[string]model.RegionStatus) error
+	GetAllDistricts(ctx context.Context) ([]model.DistrictStatus, error)
+	SetAllDistricts(ctx context.Context, districts []model.DistrictStatus) error
 }
 
 type RedisCache struct {
@@ -96,6 +99,29 @@ func (c *RedisCache) SetAllStatuses(ctx context.Context, statusMap map[string]mo
 
 	_, err = pipe.Exec(ctx)
 	return err
+}
+
+func (c *RedisCache) GetAllDistricts(ctx context.Context) ([]model.DistrictStatus, error) {
+	raw, err := c.rdb.Get(ctx, keyAllDistricts).Bytes()
+	if err == redis.Nil {
+		return []model.DistrictStatus{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("redis get districts: %w", err)
+	}
+	var districts []model.DistrictStatus
+	if err := json.Unmarshal(raw, &districts); err != nil {
+		return nil, fmt.Errorf("unmarshal districts: %w", err)
+	}
+	return districts, nil
+}
+
+func (c *RedisCache) SetAllDistricts(ctx context.Context, districts []model.DistrictStatus) error {
+	data, err := json.Marshal(districts)
+	if err != nil {
+		return fmt.Errorf("marshal districts: %w", err)
+	}
+	return c.rdb.Set(ctx, keyAllDistricts, data, allStateTTL).Err()
 }
 
 func (c *RedisCache) Client() *redis.Client {

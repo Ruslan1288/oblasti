@@ -8,10 +8,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/oblasti/alarm-service/internal/alerts"
 	"github.com/oblasti/alarm-service/internal/cache"
 	"github.com/oblasti/alarm-service/internal/config"
+	"github.com/oblasti/alarm-service/internal/events"
 	"github.com/oblasti/alarm-service/internal/handler"
+	"github.com/oblasti/alarm-service/internal/history"
 	"github.com/oblasti/alarm-service/internal/notify"
 	"github.com/oblasti/alarm-service/internal/tokens"
 	"go.uber.org/zap"
@@ -26,6 +29,21 @@ func main() {
 	log, _ := zap.NewProduction()
 	defer log.Sync()
 
+	ctx := context.Background()
+
+	// PostgreSQL
+	dbPool, err := pgxpool.New(ctx, cfg.PostgresDSN)
+	if err != nil {
+		log.Fatal("postgres connect", zap.Error(err))
+	}
+	defer dbPool.Close()
+	if err := dbPool.Ping(ctx); err != nil {
+		log.Fatal("postgres ping", zap.Error(err))
+	}
+	log.Info("postgres connected")
+	historyStore := history.NewStore(dbPool)
+	eventsStore := events.NewStore(dbPool)
+
 	// Redis cache
 	alarmCache, err := cache.NewRedisCache(cfg.RedisAddr, cfg.RedisPassword)
 	if err != nil {
@@ -33,23 +51,23 @@ func main() {
 	}
 	tokenStore := tokens.NewStore(alarmCache.Client())
 
-	// Firebase FCM
-	ctx := context.Background()
-	pusher, err := notify.NewFCMPusher(ctx, cfg.FirebaseCredentialsJSON, log)
+	// Firebase FCM + Expo routing
+	fcmPusher, err := notify.NewFCMPusher(ctx, cfg.FirebaseCredentialsJSON, log)
 	if err != nil {
 		log.Fatal("fcm init", zap.Error(err))
 	}
+	pusher := notify.NewRoutingPusher(fcmPusher, log)
 
 	// Alerts poller
 	apiClient := alerts.NewAPIClient(cfg.AlertsAPIBaseURL, cfg.AlertsAPIToken)
-	poller := alerts.NewPoller(apiClient, alarmCache, pusher, cfg.AlertsPollInterval, log)
+	poller := alerts.NewPoller(apiClient, alarmCache, historyStore, eventsStore, pusher, tokenStore, cfg.AlertsPollInterval, log)
 
 	pollCtx, cancelPoll := context.WithCancel(ctx)
 	defer cancelPoll()
 	go poller.Run(pollCtx)
 
 	// HTTP server
-	router := handler.NewRouter(alarmCache, tokenStore, log)
+	router := handler.NewRouter(alarmCache, historyStore, eventsStore, tokenStore, log)
 	srv := &http.Server{
 		Addr:         ":" + cfg.HTTPPort,
 		Handler:      router,

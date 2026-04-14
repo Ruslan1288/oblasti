@@ -2,15 +2,17 @@ package tokens
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
 
-// Redis ключі:
-// tokens:oblast:{oblast_uid}   SET  FCM device tokens
-// token:platform:{token}       HASH {platform, registered_at}
+// Redis структура:
+// tokens:all                SET  — токени без фільтру (слухають усі регіони)
+// tokens:oblast:{uid}       SET  — токени для конкретного регіону
+// token:meta:{token}        HASH — {platform, registered_at, watched_oblasts (JSON)}
 
 type Store struct {
 	rdb *redis.Client
@@ -20,37 +22,83 @@ func NewStore(rdb *redis.Client) *Store {
 	return &Store{rdb: rdb}
 }
 
-func (s *Store) Register(ctx context.Context, token, oblastUID, platform string) error {
+// Register реєструє токен з масивом областей.
+// watchedOblasts == [] → підписка на всі регіони (tokens:all)
+// watchedOblasts != [] → підписка тільки на перелічені (tokens:oblast:{uid})
+func (s *Store) Register(ctx context.Context, token, platform string, watchedOblasts []string) error {
+	// Видаляємо старі підписки перш ніж додати нові
+	if err := s.removeFromAllSets(ctx, token); err != nil {
+		return fmt.Errorf("cleanup old subscriptions: %w", err)
+	}
+
+	watchedJSON, err := json.Marshal(watchedOblasts)
+	if err != nil {
+		return fmt.Errorf("marshal watched_oblasts: %w", err)
+	}
+
 	pipe := s.rdb.Pipeline()
-	pipe.SAdd(ctx, oblastKey(oblastUID), token)
+
+	// Зберігаємо метадані
 	pipe.HSet(ctx, metaKey(token), map[string]any{
-		"platform":     platform,
-		"oblast_uid":   oblastUID,
-		"registered_at": time.Now().UTC().Format(time.RFC3339),
+		"platform":        platform,
+		"registered_at":  time.Now().UTC().Format(time.RFC3339),
+		"watched_oblasts": string(watchedJSON),
 	})
-	_, err := pipe.Exec(ctx)
-	return err
-}
 
-func (s *Store) Unregister(ctx context.Context, token string) error {
-	// Дізнаємось oblast_uid щоб видалити з потрібного SET
-	oblastUID, err := s.rdb.HGet(ctx, metaKey(token), "oblast_uid").Result()
-	if err != nil && err != redis.Nil {
-		return fmt.Errorf("get oblast uid: %w", err)
+	// Додаємо до відповідних SET-ів
+	if len(watchedOblasts) == 0 {
+		pipe.SAdd(ctx, "tokens:all", token)
+	} else {
+		for _, uid := range watchedOblasts {
+			pipe.SAdd(ctx, oblastKey(uid), token)
+		}
 	}
 
-	pipe := s.rdb.Pipeline()
-	if oblastUID != "" {
-		pipe.SRem(ctx, oblastKey(oblastUID), token)
-	}
-	pipe.Del(ctx, metaKey(token))
 	_, err = pipe.Exec(ctx)
 	return err
 }
 
-func (s *Store) GetByOblast(ctx context.Context, oblastUID string) ([]string, error) {
-	return s.rdb.SMembers(ctx, oblastKey(oblastUID)).Result()
+// Unregister видаляє токен з усіх підписок.
+func (s *Store) Unregister(ctx context.Context, token string) error {
+	if err := s.removeFromAllSets(ctx, token); err != nil {
+		return err
+	}
+	return s.rdb.Del(ctx, metaKey(token)).Err()
+}
+
+// GetTokensForOblast повертає всі токени, які мають отримати push для даного регіону:
+// tokens:all (підписані на всі) + tokens:oblast:{uid} (підписані на цей конкретний).
+func (s *Store) GetTokensForOblast(ctx context.Context, oblastUID string) ([]string, error) {
+	result, err := s.rdb.SUnion(ctx, "tokens:all", oblastKey(oblastUID)).Result()
+	if err != nil {
+		return nil, fmt.Errorf("sunion tokens for %s: %w", oblastUID, err)
+	}
+	return result, nil
+}
+
+// removeFromAllSets читає метадані токена і видаляє його з усіх SET-ів.
+func (s *Store) removeFromAllSets(ctx context.Context, token string) error {
+	watched, err := s.rdb.HGet(ctx, metaKey(token), "watched_oblasts").Result()
+	if err == redis.Nil {
+		return nil // токена немає — нічого робити
+	}
+	if err != nil {
+		return fmt.Errorf("get meta: %w", err)
+	}
+
+	var oblasts []string
+	if err := json.Unmarshal([]byte(watched), &oblasts); err != nil || len(oblasts) == 0 {
+		// Був у tokens:all
+		return s.rdb.SRem(ctx, "tokens:all", token).Err()
+	}
+
+	pipe := s.rdb.Pipeline()
+	for _, uid := range oblasts {
+		pipe.SRem(ctx, oblastKey(uid), token)
+	}
+	_, err = pipe.Exec(ctx)
+	return err
 }
 
 func oblastKey(uid string) string { return "tokens:oblast:" + uid }
-func metaKey(token string) string { return "token:platform:" + token }
+func metaKey(token string) string { return "token:meta:" + token }

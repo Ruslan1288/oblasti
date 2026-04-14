@@ -16,6 +16,7 @@ export interface UserPreferences {
   fcmToken: string | null;
   theme: Theme;
   outageSource: 'oblast' | 'city';
+  outageOblastId: string; // oblast id from ukraine-map (e.g. 'kyiv_oblast', 'kyiv_city')
   // Empty array = watch ALL oblasts; non-empty = only these oblast IDs
   watchedOblasts: string[];
 }
@@ -31,6 +32,7 @@ interface AppState {
   setFcmToken: (token: string | null) => void;
   setTheme: (theme: Theme) => void;
   setOutageSource: (source: 'oblast' | 'city') => void;
+  setOutageOblastId: (id: string) => void;
   setWatchedOblasts: (oblasts: string[]) => void;
   alarmHistory: AlarmHistoryEntry[];
   pushAlarmHistory: (entry: AlarmHistoryEntry) => void;
@@ -47,6 +49,7 @@ export const useAppStore = create<AppState>((set) => ({
     fcmToken: null,
     theme: 'light',
     outageSource: 'oblast',
+    outageOblastId: 'kyiv_oblast',
     watchedOblasts: [], // empty = all
   },
   setDistrict: (district) =>
@@ -67,6 +70,8 @@ export const useAppStore = create<AppState>((set) => ({
     set((s) => ({ prefs: { ...s.prefs, theme } })),
   setOutageSource: (outageSource) =>
     set((s) => ({ prefs: { ...s.prefs, outageSource } })),
+  setOutageOblastId: (outageOblastId) =>
+    set((s) => ({ prefs: { ...s.prefs, outageOblastId } })),
   setWatchedOblasts: (watchedOblasts) =>
     set((s) => ({ prefs: { ...s.prefs, watchedOblasts } })),
   alarmHistory: [],
