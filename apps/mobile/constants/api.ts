@@ -1,4 +1,4 @@
-const BASE_HOST = '192.168.1.225';
+const BASE_HOST = process.env.EXPO_PUBLIC_API_HOST ?? 'localhost';
 
 export const API = {
   alarm: `http://${BASE_HOST}:8081`,

@@ -37,9 +37,9 @@ type ActiveAlertsResponse struct {
 // RegionStatus — зберігається в Redis, ключ alarm:state:{oblast_uid}
 type RegionStatus struct {
 	OblastUID   string     `json:"oblast_uid"`
-	OblastTitle string     `json:"oblast_title"`
-	Active      bool       `json:"active"`
+	OblastTitle string     `json:"oblast_name"`
+	Active      bool       `json:"is_active"`
 	AlertType   AlertType  `json:"alert_type,omitempty"`
-	Since       *time.Time `json:"since,omitempty"`
+	Since       *time.Time `json:"started_at,omitempty"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 }
