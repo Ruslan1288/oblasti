@@ -57,8 +57,29 @@ export interface Curfew {
 
 // ── Fetch helpers ───────────────────────────────────────────────────────
 
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (e) {
+    if ((e as { name?: string })?.name === 'AbortError') {
+      throw new Error(`Timeout ${timeoutMs}ms: ${url}`);
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function get<T>(url: string): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     headers: { 'Accept': 'application/json' },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
@@ -128,7 +149,7 @@ function slotsToWindows(slots: Record<string, number>): OutageWindow[] {
 }
 
 export async function fetchOutageOblast(group: string, date: string): Promise<DaySchedule> {
-  const raw = await fetch(SVITLO_PROXY_URL, { headers: { Accept: 'application/json' } });
+  const raw = await fetchWithTimeout(SVITLO_PROXY_URL, { headers: { Accept: 'application/json' } });
   if (!raw.ok) throw new Error(`Svitlo-proxy HTTP ${raw.status}`);
   const data: SvitloProxyData = await raw.json();
   const oblast = data.regions.find((r) => r.cpu === 'kiivska-oblast');
@@ -192,14 +213,12 @@ export const lookupGroupByAddress = async (
   street: string,
   house: string,
 ): Promise<{ groupNumber: number; subgroup: string | null } | null> => {
-  try {
-    const res = await fetch(ENDPOINTS.outageAddress(street, house));
-    if (res.status === 404) return null;
-    if (!res.ok) return null;
-    return res.json() as Promise<{ groupNumber: number; subgroup: string | null }>;
-  } catch {
-    return null;
+  const res = await fetchWithTimeout(ENDPOINTS.outageAddress(street, house));
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`lookupGroupByAddress HTTP ${res.status}`);
   }
+  return res.json() as Promise<{ groupNumber: number; subgroup: string | null }>;
 };
 
 export const registerPushToken = async (
@@ -207,11 +226,14 @@ export const registerPushToken = async (
   platform: 'ios' | 'android',
   watchedOblasts: string[] = [],
 ): Promise<void> => {
-  await fetch(ENDPOINTS.registerToken, {
+  const res = await fetchWithTimeout(ENDPOINTS.registerToken, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token, platform, watched_oblasts: watchedOblasts }),
   });
+  if (!res.ok) {
+    throw new Error(`registerPushToken HTTP ${res.status}`);
+  }
 };
 
 // ── Date helpers ────────────────────────────────────────────────────────

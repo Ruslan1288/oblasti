@@ -64,7 +64,9 @@ function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: (
     setWatchedOblasts(next);
     if (noRegions) setNotifyAlarm(false);
     else if (!prefs.notifyAlarm) setNotifyAlarm(true);
-    requestPermissionsAndRegister(noRegions ? [] : next).catch(() => {});
+    requestPermissionsAndRegister(noRegions ? [] : next).catch((e) => {
+      console.warn('[push] register flow failed:', e);
+    });
   };
 
   const toggleOblast = (id: string) => {
