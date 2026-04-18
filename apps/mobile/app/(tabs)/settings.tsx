@@ -1,30 +1,38 @@
+import { useRef, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
+  Animated,
   Switch,
   TouchableOpacity,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppStore } from '@/lib/store';
+import { useLargeTitle } from '@/hooks/useLargeTitle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSpringPress } from '@/hooks/useSpringPress';
 import type { ThemeColors } from '@/constants/colors';
-import { Space, Shadow } from '@/constants/spacing';
+import { Space } from '@/constants/spacing';
+import { UKRAINE_OBLASTS } from '@/constants/ukraine-map';
+import { WelcomeSheet } from '@/components/WelcomeSheet';
 
 // ─── Section ──────────────────────────────────────────────────────────────────
 
-function Section({ title, children, C }: { title: string; children: React.ReactNode; C: ThemeColors }) {
+function Section({ title, footer, children, C }: {
+  title?: string;
+  footer?: string;
+  children?: React.ReactNode;
+  C: ThemeColors;
+}) {
   return (
     <View style={s.section}>
-      <Text style={[s.sectionLabel, { color: C.textMuted }]}>{title.toUpperCase()}</Text>
-      {/* Double-Bezel shell */}
-      <View style={[s.shell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
-        <View style={[s.core, { backgroundColor: C.surface }]}>
-          {children}
-        </View>
-      </View>
+      {title ? <Text style={[s.sectionHeader, { color: C.textMuted }]}>{title}</Text> : null}
+      {children ? <View style={[s.card, { backgroundColor: C.surface }]}>{children}</View> : null}
+      {footer ? <Text style={[s.sectionFooter, { color: C.textMuted }]}>{footer}</Text> : null}
     </View>
   );
 }
@@ -32,7 +40,7 @@ function Section({ title, children, C }: { title: string; children: React.ReactN
 // ─── Row ──────────────────────────────────────────────────────────────────────
 
 function Row({
-  icon, iconBg, label, sublabel, value, right, onPress, C, danger = false,
+  icon, iconBg, label, sublabel, value, right, onPress, C, danger = false, last = false,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   iconBg?: string;
@@ -43,80 +51,137 @@ function Row({
   onPress?: () => void;
   C: ThemeColors;
   danger?: boolean;
+  last?: boolean;
 }) {
-  const content = (
-    <View style={s.row}>
-      <View style={[s.iconWrap, { backgroundColor: iconBg ?? C.surfaceBorder + '70' }]}>
-        <Ionicons name={icon} size={15} color={danger ? C.danger : C.textSecondary} />
-      </View>
-      <View style={s.rowContent}>
-        <Text style={[s.rowLabel, { color: danger ? C.danger : C.textPrimary }]}>{label}</Text>
-        {sublabel ? <Text style={[s.rowSub, { color: C.textMuted }]}>{sublabel}</Text> : null}
-      </View>
-      {value !== undefined && <Text style={[s.rowValue, { color: C.textSecondary }]}>{value}</Text>}
-      {right}
-      {onPress && !right && <Ionicons name="chevron-forward" size={14} color={C.textMuted} />}
-    </View>
-  );
-  return onPress
-    ? <TouchableOpacity onPress={onPress} activeOpacity={0.7}>{content}</TouchableOpacity>
-    : content;
-}
+  const { scale, onPressIn, onPressOut } = useSpringPress(0.98);
 
-function Sep({ C }: { C: ThemeColors }) {
-  return <View style={[s.sep, { backgroundColor: C.separator }]} />;
+  const content = (
+    <>
+      <Animated.View style={[s.row, { transform: [{ scale }] }]}>
+        <View style={[s.iconWrap, { backgroundColor: iconBg ?? C.surfaceBorder + '70' }]}>
+          <Ionicons name={icon} size={15} color={danger ? C.danger : C.textSecondary} />
+        </View>
+        <View style={s.rowContent}>
+          <Text style={[s.rowLabel, { color: danger ? C.danger : C.textPrimary }]}>{label}</Text>
+          {sublabel ? <Text style={[s.rowSub, { color: C.textMuted }]}>{sublabel}</Text> : null}
+        </View>
+        {value !== undefined && <Text style={[s.rowValue, { color: C.textSecondary }]}>{value}</Text>}
+        {right}
+        {onPress && !right && (
+          <Ionicons name="chevron-forward" size={14} color={C.textMuted + '80'} />
+        )}
+      </Animated.View>
+      {!last && <View style={[s.sep, { backgroundColor: C.separator, marginLeft: 52 }]} />}
+    </>
+  );
+
+  return onPress ? (
+    <TouchableOpacity onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} activeOpacity={1}>
+      {content}
+    </TouchableOpacity>
+  ) : content;
 }
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
   const C = useTheme();
-  const { prefs, setNotifyAlarm, setNotifyCurfew, setNotifyOutage, setTheme } = useAppStore();
+  const isDark = C.bg === '#0A0A0A';
+  const { prefs, setNotifyAlarm, setNotifyCurfew, setNotifyOutage, setTheme, setOnboarded } = useAppStore();
+  const { top: safeTop } = useSafeAreaInsets();
+  const { onScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();
+  const [showWelcome, setShowWelcome] = useState(false);
 
-  const isDark = prefs.theme === 'dark';
+  const oblastName = UKRAINE_OBLASTS.find((o) => o.id === prefs.outageOblastId)?.nameUk ?? prefs.outageOblastId;
+
+  const isDarkTheme = prefs.theme === 'dark';
+  const toggleScale = useRef(new Animated.Value(1)).current;
+
+  const handleThemeToggle = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Animated.sequence([
+      Animated.spring(toggleScale, { toValue: 0.88, useNativeDriver: true, speed: 60, bounciness: 0 }),
+      Animated.spring(toggleScale, { toValue: 1,    useNativeDriver: true, speed: 20, bounciness: 8 }),
+    ]).start();
+    setTheme(isDarkTheme ? 'light' : 'dark');
+  };
 
   return (
     <View style={[s.container, { backgroundColor: C.bg }]}>
-      {/* ── Header ── */}
-      <View style={s.header}>
-        <Text style={[s.eyebrow, { color: C.textMuted }]}>ПРОФІЛЬ</Text>
-        <Text style={[s.title, { color: C.textPrimary }]}>Налаштування</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[s.content, { paddingBottom: 100 }]}
+        showsVerticalScrollIndicator={false}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        contentInset={{ top: 0, bottom: 0 }}
+      >
+        {/* ── Large title ── */}
+        <Animated.View style={[s.header, {
+          paddingTop: safeTop + 17,
+          opacity: largeTitleOpacity,
+          transform: [{ translateY: largeTitleTranslateY }],
+        }]}>
+          <Text style={[s.eyebrow, { color: C.textMuted }]}>ПРОФІЛЬ</Text>
+          <Text style={[s.title, { color: C.textPrimary }]}>Налаштування</Text>
+        </Animated.View>
 
         {/* ── Appearance ── */}
         <Section title="Зовнішній вигляд" C={C}>
           <View style={s.row}>
             <View style={[s.iconWrap, { backgroundColor: C.blue + '18' }]}>
-              <Ionicons name={isDark ? 'moon' : 'sunny-outline'} size={15} color={C.blue} />
+              <Ionicons name={isDarkTheme ? 'moon' : 'sunny-outline'} size={15} color={C.blue} />
             </View>
             <Text style={[s.rowLabel, s.rowContent, { color: C.textPrimary }]}>
-              {isDark ? 'Темна тема' : 'Світла тема'}
+              {isDarkTheme ? 'Темна тема' : 'Світла тема'}
             </Text>
-            {/* Segmented theme toggle (Button-in-Button style) */}
             <TouchableOpacity
-              style={[s.themeToggle, { backgroundColor: C.bg, borderColor: C.surfaceBorder }]}
-              onPress={() => setTheme(isDark ? 'light' : 'dark')}
-              activeOpacity={0.8}
+              onPress={handleThemeToggle}
+              activeOpacity={1}
             >
-              <View style={[s.themeOption, !isDark && { backgroundColor: C.blue }]}>
-                <Ionicons name="sunny" size={13} color={!isDark ? '#fff' : C.textMuted} />
-              </View>
-              <View style={[s.themeOption, isDark && { backgroundColor: C.blue }]}>
-                <Ionicons name="moon" size={13} color={isDark ? '#fff' : C.textMuted} />
-              </View>
+              <Animated.View style={[s.themeToggle, { backgroundColor: C.bg, borderColor: C.surfaceBorder, transform: [{ scale: toggleScale }] }]}>
+                <View style={[s.themeOpt, !isDarkTheme && { backgroundColor: C.blue }]}>
+                  <Ionicons name="sunny" size={13} color={!isDarkTheme ? '#fff' : C.textMuted} />
+                </View>
+                <View style={[s.themeOpt, isDarkTheme && { backgroundColor: C.blue }]}>
+                  <Ionicons name="moon" size={13} color={isDarkTheme ? '#fff' : C.textMuted} />
+                </View>
+              </Animated.View>
             </TouchableOpacity>
           </View>
+        </Section>
+
+        {/* ── Region ── */}
+        <Section title="Мій регіон" C={C}>
+          <Row
+            icon="location-outline" iconBg={C.blue + '18'}
+            label="Регіон"
+            value={oblastName}
+            C={C}
+          />
+          {prefs.outageGroup ? (
+            <Row
+              icon="flash-outline" iconBg={(C.warning ?? C.blue) + '18'}
+              label="Група відключень"
+              value={`Група ${prefs.outageGroup}`}
+              C={C} last
+            />
+          ) : (
+            <Row
+              icon="flash-outline" iconBg={C.surfaceBorder + '70'}
+              label="Група відключень"
+              sublabel="Не обрано — налаштуйте на вкладці Графік"
+              C={C} last
+            />
+          )}
         </Section>
 
         {/* ── Notifications ── */}
         <Section title="Сповіщення" C={C}>
           <Row
-            icon="warning-outline"
-            iconBg={C.danger + '18'}
-            label="Повітряна тривога"
-            sublabel="Критичний звуковий сигнал"
+            icon="warning-outline" iconBg={C.danger + '18'}
+            label="Повітряна тривога" sublabel="Критичний звуковий сигнал"
             C={C}
             right={
               <Switch value={prefs.notifyAlarm} onValueChange={setNotifyAlarm}
@@ -125,12 +190,9 @@ export default function SettingsScreen() {
               />
             }
           />
-          <Sep C={C} />
           <Row
-            icon="moon-outline"
-            iconBg={C.blue + '15'}
-            label="Комендантська година"
-            sublabel="Нагадування за 30 хвилин"
+            icon="moon-outline" iconBg={C.blue + '15'}
+            label="Комендантська година" sublabel="Нагадування за 30 хвилин"
             C={C}
             right={
               <Switch value={prefs.notifyCurfew} onValueChange={setNotifyCurfew}
@@ -139,13 +201,10 @@ export default function SettingsScreen() {
               />
             }
           />
-          <Sep C={C} />
           <Row
-            icon="flash-outline"
-            iconBg={C.warning ? C.warning + '18' : C.blue + '15'}
-            label="Графік відключень"
-            sublabel="Нагадування перед відключенням"
-            C={C}
+            icon="flash-outline" iconBg={(C.warning ?? C.blue) + '18'}
+            label="Графік відключень" sublabel="Нагадування перед відключенням"
+            C={C} last
             right={
               <Switch value={prefs.notifyOutage} onValueChange={setNotifyOutage}
                 trackColor={{ false: C.surfaceBorder, true: C.blue }}
@@ -157,43 +216,40 @@ export default function SettingsScreen() {
 
         {/* ── About ── */}
         <Section title="Про застосунок" C={C}>
+          <Row icon="information-circle-outline" label="Версія" value="1.0.0" C={C} />
           <Row
-            icon="information-circle-outline"
-            label="Версія"
-            value="1.0.0"
+            icon="refresh-outline" iconBg={C.blue + '15'}
+            label="Змінити регіон"
+            sublabel="Повторити налаштування"
             C={C}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setOnboarded(false);
+              setShowWelcome(true);
+            }}
           />
-          <Sep C={C} />
           <Row
-            icon="shield-checkmark-outline"
-            iconBg={C.safe + '20'}
-            label="Київщина Безпека"
-            sublabel="Слава Україні"
-            C={C}
+            icon="shield-checkmark-outline" iconBg={C.safe + '20'}
+            label="Області" sublabel="Слава Україні"
+            C={C} last
           />
         </Section>
 
         {/* ── Data sources ── */}
-        <Section title="Джерела даних" C={C}>
-          <Row
-            icon="radio-outline"
-            iconBg={C.blue + '18'}
-            label="Дані про тривоги"
-            sublabel="alerts.in.ua — API сповіщень цивільного захисту"
-            C={C}
-          />
-          <Sep C={C} />
-          <Row
-            icon="sunny-outline"
-            iconBg={C.warning ? C.warning + '18' : C.blue + '15'}
-            label="Погодні дані"
-            sublabel="Open-Meteo — відкритий метеорологічний API"
-            C={C}
-          />
-        </Section>
+        <Section
+          title="Джерела даних"
+          footer="Дані про тривоги надаються alerts.in.ua. Погода — Open-Meteo."
+          C={C}
+        />
+      </Animated.ScrollView>
 
-        <View style={{ height: 48 }} />
-      </ScrollView>
+      <WelcomeSheet
+        visible={showWelcome}
+        onDone={() => {
+          setOnboarded(true);
+          setShowWelcome(false);
+        }}
+      />
     </View>
   );
 }
@@ -203,80 +259,57 @@ export default function SettingsScreen() {
 const s = StyleSheet.create({
   container: { flex: 1 },
 
-  // ── Header ──────────────────────────────────────────────────────────────────
+  // ── Large title ──
   header: {
-    paddingTop:        Platform.OS === 'ios' ? 64 : 44,
+    paddingTop: Platform.OS === 'ios' ? 64 : 44,
     paddingHorizontal: Space.xl,
-    paddingBottom:     Space.xxl,
+    paddingBottom: Space.xl,
   },
-  eyebrow: {
-    fontSize: 11, fontWeight: '600', letterSpacing: 1.2, marginBottom: 4,
-  },
-  title: {
-    fontSize: 34, fontWeight: '700', letterSpacing: -0.5,
-  },
+  eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 1.2, marginBottom: 4 },
+  title:   { fontSize: 34, fontWeight: '700', letterSpacing: -0.5 },
 
-  // ── Section ─────────────────────────────────────────────────────────────────
-  section: {
-    marginBottom: Space.xl,
-  },
-  sectionLabel: {
-    fontSize: 11, fontWeight: '600', letterSpacing: 0.8,
-    paddingHorizontal: Space.xl,
-    marginBottom: Space.sm,
-  },
+  content: { paddingTop: Space.xs },
 
-  // ── Double-Bezel ────────────────────────────────────────────────────────────
-  shell: {
-    marginHorizontal: Space.lg,
-    borderRadius:     24,
-    padding:          5,
-    borderWidth:      StyleSheet.hairlineWidth,
-    ...Shadow.sm,
+  // ── iOS inset grouped section ──
+  section:       { marginBottom: Space.sm },
+  sectionHeader: {
+    fontSize: 11, fontWeight: '400', letterSpacing: 0,
+    paddingHorizontal: Space.xl + 4,
+    paddingBottom: 6,
+    paddingTop: Space.xl,
+    textTransform: 'uppercase',
   },
-  core: {
-    borderRadius: 20,
-    overflow:     'hidden',
+  sectionFooter: {
+    fontSize: 12,
+    paddingHorizontal: Space.xl + 4,
+    paddingTop: 6,
+    lineHeight: 17,
   },
+  card: { marginHorizontal: Space.lg, borderRadius: 12, overflow: 'hidden' },
 
-  // ── Row ─────────────────────────────────────────────────────────────────────
+  // ── Row ──
   row: {
-    flexDirection:     'row',
-    alignItems:        'center',
-    paddingHorizontal: Space.lg,
-    paddingVertical:   13,
-    gap:               Space.md,
-    minHeight:         54,
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: Space.lg, paddingVertical: 12,
+    minHeight: 50, gap: Space.md,
   },
   iconWrap: {
-    width:          32,
-    height:         32,
-    borderRadius:   10,
-    alignItems:     'center',
-    justifyContent: 'center',
+    width: 30, height: 30, borderRadius: 8,
+    alignItems: 'center', justifyContent: 'center',
   },
   rowContent: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '500', letterSpacing: -0.1 },
-  rowSub:   { fontSize: 12, marginTop: 2 },
-  rowValue: { fontSize: 14 },
+  rowLabel:   { fontSize: 15, fontWeight: '400', letterSpacing: -0.1 },
+  rowSub:     { fontSize: 12, marginTop: 1 },
+  rowValue:   { fontSize: 14 },
+  sep:        { height: StyleSheet.hairlineWidth },
 
-  sep: { height: StyleSheet.hairlineWidth, marginLeft: Space.lg + 32 + Space.md },
-
-  // ── Theme toggle ────────────────────────────────────────────────────────────
+  // ── Theme toggle ──
   themeToggle: {
-    flexDirection: 'row',
-    borderRadius:  999,
-    borderWidth:   StyleSheet.hairlineWidth,
-    padding:       3,
-    gap:           2,
+    flexDirection: 'row', borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth, padding: 3, gap: 2,
   },
-  themeOption: {
-    width:          34,
-    height:         28,
-    borderRadius:   999,
-    alignItems:     'center',
-    justifyContent: 'center',
+  themeOpt: {
+    width: 32, height: 26, borderRadius: 999,
+    alignItems: 'center', justifyContent: 'center',
   },
-
-  content: { paddingTop: Space.sm },
 });

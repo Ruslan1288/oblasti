@@ -1,5 +1,6 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useShimmer } from '@/hooks/useShimmer';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
@@ -12,8 +13,9 @@ import type { ThemeColors } from '@/constants/colors';
 // ─── Skeleton ────────────────────────────────────────────────────────────────
 
 function WeatherSkeleton({ C }: { C: ThemeColors }) {
+  const shimmer = useShimmer();
   return (
-    <View style={[s.card, { backgroundColor: C.surface, ...Shadow.sm }]}>
+    <Animated.View style={[s.card, { backgroundColor: C.surface, ...Shadow.sm, opacity: shimmer }]}>
       <View style={[s.accentStrip, { backgroundColor: C.surfaceBorder }]} />
       <View style={s.body}>
         <View style={[s.skeletonIcon, { backgroundColor: C.surfaceBorder }]} />
@@ -23,7 +25,7 @@ function WeatherSkeleton({ C }: { C: ThemeColors }) {
         </View>
         <View style={[s.skeletonLine, { width: 48, backgroundColor: C.surfaceBorder }]} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -204,11 +206,9 @@ const s = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: Radius.sm,
-    opacity: 0.4,
   },
   skeletonLine: {
     height: 14,
     borderRadius: Radius.sm,
-    opacity: 0.4,
   },
 });

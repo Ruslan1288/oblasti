@@ -3,6 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
+  Animated,
   ScrollView,
   RefreshControl,
   Platform,
@@ -11,11 +12,12 @@ import {
   Modal,
   FlatList,
   SafeAreaView,
-  Animated,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
+import { useLargeTitle } from '@/hooks/useLargeTitle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UKRAINE_OBLASTS } from '@/constants/ukraine-map';
 import {
   fetchOutageSmart,
@@ -118,7 +120,13 @@ function HourGrid({ windows, isToday }: { windows: OutageWindow[]; isToday: bool
                     style={[
                       s.hourCell,
                       { backgroundColor: bgColor[status], opacity: isPast ? 0.38 : 1 },
-                      isCurrent && { borderWidth: 2, borderColor: C.blue },
+                      isCurrent && {
+                        backgroundColor: C.blue + '18',
+                        shadowColor: C.blue,
+                        shadowOpacity: 0.45,
+                        shadowRadius: 8,
+                        shadowOffset: { width: 0, height: 2 },
+                      },
                     ]}
                   >
                     <Text style={[
@@ -389,11 +397,18 @@ export default function OutageScreen() {
   };
 
   const oblastLabel = OBLAST_OPTIONS.find((o) => o.id === prefs.outageOblastId)?.label ?? '';
+  const isDark = C.bg === '#0A0A0A';
+  const { top: safeTop } = useSafeAreaInsets();
+  const { onScroll: onLargeTitleScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();
 
   return (
     <View style={[s.container, { backgroundColor: C.bg }]}>
-      {/* ── Header ── */}
-      <View style={s.header}>
+      {/* ── Large title header ── */}
+      <Animated.View style={[s.header, {
+        paddingTop: safeTop + 17,
+        opacity: largeTitleOpacity,
+        transform: [{ translateY: largeTitleTranslateY }],
+      }]}>
         <View style={{ flex: 1 }}>
           <Text style={[s.eyebrowLabel, { color: C.textMuted }]}>ГРАФІК СВІТЛА</Text>
           <Text style={[s.headerTitle, { color: C.textPrimary }]}>
@@ -419,7 +434,7 @@ export default function OutageScreen() {
             </View>
           </TouchableOpacity>
         )}
-      </View>
+      </Animated.View>
 
       {showWizard ? (
         <GroupWizard onSave={handleSave} />
@@ -446,9 +461,15 @@ export default function OutageScreen() {
             </View>
           </View>
 
-          <ScrollView
+          <Animated.ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={s.scrollContent}
+            onScroll={onLargeTitleScroll}
+            scrollEventThrottle={16}
+            automaticallyAdjustContentInsets={false}
+            contentInsetAdjustmentBehavior="never"
+            contentInset={{ top: 0, bottom: 0 }}
+            showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />}
           >
             {/* ── Status card — Double-Bezel (only today) ── */}
@@ -514,7 +535,7 @@ export default function OutageScreen() {
             ) : (
               <HourGrid windows={windows} isToday={isToday} />
             )}
-          </ScrollView>
+          </Animated.ScrollView>
         </>
       )}
     </View>
@@ -532,13 +553,13 @@ const s = StyleSheet.create({
     alignItems:        'flex-end',
     paddingTop:        Platform.OS === 'ios' ? 64 : 44,
     paddingHorizontal: Space.xl,
-    paddingBottom:     Space.lg,
+    paddingBottom:     Space.xl,
   },
   eyebrowLabel: {
     fontSize: 11, fontWeight: '600', letterSpacing: 1.2, marginBottom: 4,
   },
   headerTitle: {
-    fontSize: 28, fontWeight: '700', letterSpacing: -0.5,
+    fontSize: 34, fontWeight: '700', letterSpacing: -0.5,
   },
   headerSub: {
     fontSize: 13, marginTop: 3,

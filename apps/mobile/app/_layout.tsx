@@ -20,11 +20,14 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
-  const setFcmToken = useAppStore((s) => s.setFcmToken);
+  const { setFcmToken, watchedOblasts } = useAppStore((s) => ({
+    setFcmToken: s.setFcmToken,
+    watchedOblasts: s.prefs.watchedOblasts,
+  }));
 
   useEffect(() => {
     SplashScreen.hideAsync();
-    requestPermissionsAndRegister().then((token) => {
+    requestPermissionsAndRegister(watchedOblasts).then((token) => {
       if (token) setFcmToken(token);
     });
   }, []);

@@ -3,17 +3,21 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Animated,
   RefreshControl,
   Platform,
+  TouchableOpacity,
 } from 'react-native';
+import { BlurView } from 'expo-blur';
+import * as Haptics from 'expo-haptics';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
+import { useLargeTitle } from '@/hooks/useLargeTitle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSpringPress } from '@/hooks/useSpringPress';
 import type { ThemeColors } from '@/constants/colors';
-import { Typography } from '@/constants/typography';
-import { Space, Radius, Shadow } from '@/constants/spacing';
+import { Space } from '@/constants/spacing';
 import {
   fetchAlarms,
   fetchAlarmEvents,
@@ -24,35 +28,30 @@ import { useAppStore } from '@/lib/store';
 import { KYIV_OBLAST_UID } from '@/constants/api';
 import { UKRAINE_OBLASTS } from '@/constants/ukraine-map';
 import { WeatherWidget } from '@/components/WeatherWidget';
+import { CurfewBanner } from '@/components/CurfewBanner';
+import { WelcomeSheet } from '@/components/WelcomeSheet';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatEventTime(isoStr: string): string {
-  const d = new Date(isoStr);
-  return d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
-}
-
-function eventDateKey(isoStr: string): string {
-  return new Date(isoStr).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+  return new Date(isoStr).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
 }
 
 function isToday(isoStr: string): boolean {
-  const d = new Date(isoStr);
-  const now = new Date();
+  const d = new Date(isoStr), now = new Date();
   return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
 }
 
 function isYesterday(isoStr: string): boolean {
-  const d = new Date(isoStr);
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  return d.getDate() === yesterday.getDate() && d.getMonth() === yesterday.getMonth() && d.getFullYear() === yesterday.getFullYear();
+  const d = new Date(isoStr), y = new Date();
+  y.setDate(y.getDate() - 1);
+  return d.getDate() === y.getDate() && d.getMonth() === y.getMonth() && d.getFullYear() === y.getFullYear();
 }
 
 function getDayLabel(isoStr: string): string {
-  if (isToday(isoStr)) return 'Сьогодні';
+  if (isToday(isoStr))     return 'Сьогодні';
   if (isYesterday(isoStr)) return 'Вчора';
-  return eventDateKey(isoStr);
+  return new Date(isoStr).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
 }
 
 function getOblastLabel(watchedOblasts: string[]): string {
@@ -74,7 +73,7 @@ function usePulse(active: boolean) {
     if (!active) { opacity.setValue(1); return; }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.4, duration: 900, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.3, duration: 900, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 1,   duration: 900, useNativeDriver: true }),
       ]),
     );
@@ -85,15 +84,12 @@ function usePulse(active: boolean) {
 }
 
 function useAlarmDuration(startedAt: string | null | undefined, isActive: boolean): string {
-  const format = useCallback((startedAt: string) => {
-    const diff = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
+  const format = useCallback((s: string) => {
+    const diff = Math.floor((Date.now() - new Date(s).getTime()) / 1000);
     if (diff < 60) return 'менше хвилини';
-    const h = Math.floor(diff / 3600);
-    const m = Math.floor((diff % 3600) / 60);
-    if (h > 0) return `${h} год ${m} хв`;
-    return `${m} хв`;
+    const h = Math.floor(diff / 3600), m = Math.floor((diff % 3600) / 60);
+    return h > 0 ? `${h} год ${m} хв` : `${m} хв`;
   }, []);
-
   const [display, setDisplay] = useState('');
   useEffect(() => {
     if (!isActive || !startedAt) { setDisplay(''); return; }
@@ -106,58 +102,113 @@ function useAlarmDuration(startedAt: string | null | undefined, isActive: boolea
 
 // ─── AlarmCard ────────────────────────────────────────────────────────────────
 
-function AlarmCard({ status, loading, oblastLabel, C }: { status: RegionStatus | null; loading: boolean; oblastLabel: string; C: ThemeColors }) {
-  const isActive = status?.is_active ?? false;
+function AlarmCard({ status, loading, oblastLabel, C }: {
+  status: RegionStatus | null; loading: boolean; oblastLabel: string; C: ThemeColors;
+}) {
+  const isActive    = status?.is_active ?? false;
   const pulseOpacity = usePulse(isActive);
-  const duration = useAlarmDuration(status?.started_at, isActive);
+  const duration    = useAlarmDuration(status?.started_at, isActive);
+  const { scale, onPressIn, onPressOut } = useSpringPress(0.98);
+  const isDark = C.bg === '#0A0A0A';
 
-  const accentColor = isActive ? C.danger : C.safe;
-  const innerBg     = isActive ? C.dangerDim : C.safeDim;
-  const iconName    = isActive ? 'warning' : 'shield-checkmark';
+  // Spring punch when alarm state changes
+  const cardScale = useRef(new Animated.Value(1)).current;
+  const prevActive = useRef(isActive);
+  useEffect(() => {
+    if (prevActive.current !== isActive) {
+      prevActive.current = isActive;
+      Animated.sequence([
+        Animated.spring(cardScale, { toValue: 0.96, useNativeDriver: true, speed: 50, bounciness: 0 }),
+        Animated.spring(cardScale, { toValue: 1.02, useNativeDriver: true, speed: 20, bounciness: 10 }),
+        Animated.spring(cardScale, { toValue: 1,    useNativeDriver: true, speed: 20, bounciness: 4 }),
+      ]).start();
+      Haptics.notificationAsync(
+        isActive ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success
+      );
+    }
+  }, [isActive]);
 
-  const startedTime = status?.started_at
+  const accentColor  = isActive ? C.danger : C.safe;
+  const overlayColor = isActive ? 'rgba(255,69,58,0.10)' : 'rgba(50,215,75,0.07)';
+  const startedTime  = status?.started_at
     ? new Date(status.started_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
     : null;
 
   return (
-    /* Outer shell — Double-Bezel */
-    <View style={[s.alarmShell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
-      {/* Inner core */}
-      <View style={[s.alarmCore, { backgroundColor: loading ? C.bg : innerBg }]}>
-        {loading ? (
-          <View style={{ gap: 10 }}>
-            <View style={[s.skeletonLine, { width: 90, backgroundColor: C.surfaceBorder }]} />
-            <View style={[s.skeletonLine, { width: 160, height: 18, backgroundColor: C.surfaceBorder }]} />
-            <View style={[s.skeletonLine, { width: 120, backgroundColor: C.surfaceBorder }]} />
+    <Animated.View style={[s.alarmCard, { transform: [{ scale: cardScale }] }]}>
+      <TouchableOpacity activeOpacity={1} onPressIn={onPressIn} onPressOut={onPressOut}>
+        <Animated.View style={{ transform: [{ scale }] }}>
+          <BlurView
+            tint={isDark ? 'dark' : 'light'}
+            intensity={70}
+            style={s.alarmBlur}
+          >
+            {/* Color overlay */}
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: overlayColor, borderRadius: 20 }]} />
+
+            {loading ? (
+              <View style={{ gap: 10, padding: Space.lg }}>
+                <View style={[s.skeleton, { width: 90 }]} />
+                <View style={[s.skeleton, { width: 160, height: 18 }]} />
+                <View style={[s.skeleton, { width: 120 }]} />
+              </View>
+            ) : (
+              <View style={{ padding: Space.lg, gap: Space.sm }}>
+                {/* Eyebrow */}
+                <View style={[s.eyebrow, { backgroundColor: accentColor + '20' }]}>
+                  <Animated.View style={[s.dot, { backgroundColor: accentColor, opacity: pulseOpacity }]} />
+                  <Text style={[s.eyebrowText, { color: accentColor }]}>
+                    {isActive ? 'ТРИВОГА' : 'СТАТУС ТРИВОГ'}
+                  </Text>
+                </View>
+
+                {/* Status */}
+                <View style={s.statusRow}>
+                  <Ionicons name={isActive ? 'warning' : 'shield-checkmark'} size={28} color={accentColor} />
+                  <Text style={[s.statusTitle, { color: isActive ? accentColor : C.textPrimary }]}>
+                    {isActive ? 'Повітряна тривога' : 'Загроз не виявлено'}
+                  </Text>
+                </View>
+
+                <Text style={[s.statusSub, { color: C.textSecondary }]}>
+                  {isActive && startedTime
+                    ? `Оголошено о ${startedTime}${duration ? ` · ${duration}` : ''}`
+                    : `${oblastLabel} · щойно оновлено`}
+                </Text>
+              </View>
+            )}
+          </BlurView>
+        </Animated.View>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+// ─── EventRow ─────────────────────────────────────────────────────────────────
+
+function EventRow({ ev, isLast, C }: { ev: AlarmEvent; isLast: boolean; C: ThemeColors }) {
+  const { scale, onPressIn, onPressOut } = useSpringPress(0.97);
+  const isAlarm = ev.event_type === 'alarm';
+
+  return (
+    <>
+      <TouchableOpacity activeOpacity={1} onPressIn={onPressIn} onPressOut={onPressOut}>
+        <Animated.View style={[s.eventRow, { transform: [{ scale }] }]}>
+          <View style={[s.eventIcon, { backgroundColor: isAlarm ? C.dangerDim : C.safeDim }]}>
+            <Ionicons name={isAlarm ? 'warning' : 'checkmark-circle'} size={17} color={isAlarm ? C.danger : C.safe} />
           </View>
-        ) : (
-          <>
-            {/* Eyebrow badge */}
-            <View style={[s.eyebrow, { backgroundColor: accentColor + '18' }]}>
-              <Animated.View style={[s.eyebrowDot, { backgroundColor: accentColor, opacity: pulseOpacity }]} />
-              <Text style={[s.eyebrowText, { color: accentColor }]}>
-                {isActive ? 'ТРИВОГА' : 'СТАТУС ТРИВОГ'}
-              </Text>
-            </View>
-
-            {/* Main status row */}
-            <View style={s.alarmRow}>
-              <Ionicons name={iconName} size={28} color={accentColor} />
-              <Text style={[s.alarmTitle, { color: isActive ? C.danger : C.textPrimary }]}>
-                {isActive ? 'Повітряна тривога' : 'Загроз не виявлено'}
-              </Text>
-            </View>
-
-            {/* Sub info */}
-            <Text style={[s.alarmSub, { color: C.textSecondary }]}>
-              {isActive && startedTime
-                ? `Оголошено о ${startedTime}${duration ? ` · ${duration}` : ''}`
-                : `${oblastLabel} · щойно оновлено`}
+          <Text style={[s.eventTime, { color: C.textPrimary }]}>{formatEventTime(ev.occurred_at)}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.eventName, { color: isAlarm ? C.danger : C.textPrimary }]}>
+              {isAlarm ? 'Тривога' : 'Відбій'}
             </Text>
-          </>
-        )}
-      </View>
-    </View>
+            <Text style={[s.eventOblast, { color: C.textMuted }]}>{ev.oblast_name}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={13} color={C.textMuted + '80'} />
+        </Animated.View>
+      </TouchableOpacity>
+      {!isLast && <View style={[s.sep, { backgroundColor: C.separator, marginLeft: 56 }]} />}
+    </>
   );
 }
 
@@ -165,7 +216,9 @@ function AlarmCard({ status, loading, oblastLabel, C }: { status: RegionStatus |
 
 export default function HomeScreen() {
   const C = useTheme();
-  const { prefs } = useAppStore();
+  const { prefs, setOnboarded } = useAppStore();
+  const isDark = C.bg === '#0A0A0A';
+  const { top: safeTop } = useSafeAreaInsets();
 
   const { data: alarms, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['alarms'],
@@ -179,96 +232,88 @@ export default function HomeScreen() {
     refetchInterval: 30_000,
   });
 
-  const oblastLabel = getOblastLabel(prefs.watchedOblasts);
+  const { onScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();
 
-  // Find status for the selected oblast, fallback to Kyiv
   const NONE = '__none__';
   const isNone = prefs.watchedOblasts.length === 1 && prefs.watchedOblasts[0] === NONE;
-  const primaryUid = (!isNone && prefs.watchedOblasts.length === 1)
-    ? prefs.watchedOblasts[0]
-    : KYIV_OBLAST_UID;
-  const primaryStatus = alarms?.find((a) => a.oblast_uid === primaryUid) ?? null;
+  const primaryId = (!isNone && prefs.watchedOblasts.length === 1) ? prefs.watchedOblasts[0] : KYIV_OBLAST_UID;
+  const primaryOblast = UKRAINE_OBLASTS.find((o) => o.id === primaryId) ?? null;
+  const primaryStatus = primaryOblast && alarms
+    ? alarms.find((a) => a.oblast_name === primaryOblast.nameUk || a.oblast_name.includes(primaryOblast.nameMatch)) ?? null
+    : null;
+  const oblastLabel = getOblastLabel(prefs.watchedOblasts);
 
   const now  = new Date();
   const time = now.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
   const date = now.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' });
 
+  // Build event groups
+  const groups: { label: string; events: AlarmEvent[] }[] = [];
+  if (alarmEvents) {
+    let cur = '';
+    for (const ev of alarmEvents) {
+      const label = getDayLabel(ev.occurred_at);
+      if (label !== cur) { cur = label; groups.push({ label, events: [] }); }
+      groups[groups.length - 1].events.push(ev);
+    }
+  }
+
   return (
-    <ScrollView
-      style={[s.container, { backgroundColor: C.bg }]}
-      contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />}
-    >
-      {/* Header */}
-      <View style={s.header}>
-        <Text style={[s.headerDate, { color: C.textMuted }]}>{date.toUpperCase()}</Text>
-        <Text style={[s.headerTime, { color: C.textPrimary }]}>{time}</Text>
-      </View>
-
-      <AlarmCard status={primaryStatus} loading={isLoading} oblastLabel={oblastLabel} C={C} />
-      <WeatherWidget />
-
-      {/* Events feed */}
-      {alarmEvents && alarmEvents.length > 0 && (() => {
-        const groups: { label: string; events: AlarmEvent[] }[] = [];
-        let currentLabel = '';
-        for (const ev of alarmEvents) {
-          const label = getDayLabel(ev.occurred_at);
-          if (label !== currentLabel) {
-            currentLabel = label;
-            groups.push({ label, events: [] });
-          }
-          groups[groups.length - 1].events.push(ev);
+    <View style={[s.container, { backgroundColor: C.bg }]}>
+      <WelcomeSheet
+        visible={!prefs.onboarded}
+        onDone={() => setOnboarded(true)}
+      />
+      <Animated.ScrollView
+        style={s.scroll}
+        contentContainerStyle={[s.content, { paddingBottom: 100 }]}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        contentInset={{ top: 0, bottom: 0 }}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />
         }
-        return (
-          /* Outer shell — Double-Bezel for feed */
-          <View style={[s.feedShell, { backgroundColor: C.surface, borderColor: C.surfaceBorder, ...Shadow.sm }]}>
-            <View style={[s.feedCore, { backgroundColor: C.surface }]}>
-              {groups.map((group, gi) => (
-                <View key={group.label}>
-                  {/* Day label with flanking lines */}
-                  <View style={[s.dayRow, gi > 0 && { marginTop: Space.md }]}>
-                    <View style={[s.dayLine, { backgroundColor: C.separator }]} />
-                    <Text style={[s.dayText, { color: C.textMuted }]}>{group.label}</Text>
-                    <View style={[s.dayLine, { backgroundColor: C.separator }]} />
-                  </View>
+      >
+        {/* ── Large title ── */}
+        <Animated.View style={[s.header, {
+          paddingTop: safeTop + 17,
+          opacity: largeTitleOpacity,
+          transform: [{ translateY: largeTitleTranslateY }],
+        }]}>
+          <Text style={[s.headerDate, { color: C.textMuted }]}>{date.toUpperCase()}</Text>
+          <Text style={[s.headerTime, { color: C.textPrimary }]}>{time}</Text>
+        </Animated.View>
 
-                  {group.events.map((ev, i) => {
-                    const isAlarm = ev.event_type === 'alarm';
-                    return (
-                      <View key={ev.id}>
-                        {i > 0 && <View style={[s.sep, { backgroundColor: C.separator, marginLeft: 60 }]} />}
-                        <View style={s.eventRow}>
-                          {/* Circular icon */}
-                          <View style={[s.eventIcon, { backgroundColor: isAlarm ? C.dangerDim : C.safeDim }]}>
-                            <Ionicons
-                              name={isAlarm ? 'warning' : 'checkmark-circle'}
-                              size={17}
-                              color={isAlarm ? C.danger : C.safe}
-                            />
-                          </View>
-                          {/* Time column */}
-                          <Text style={[s.eventTime, { color: C.textPrimary }]}>
-                            {formatEventTime(ev.occurred_at)}
-                          </Text>
-                          {/* Event name + oblast */}
-                          <View style={s.eventContent}>
-                            <Text style={[s.eventName, { color: isAlarm ? C.danger : C.textPrimary }]}>
-                              {isAlarm ? 'Тривога' : 'Відбій'}
-                            </Text>
-                            <Text style={[s.eventOblast, { color: C.textMuted }]}>{ev.oblast_name}</Text>
-                          </View>
-                        </View>
-                      </View>
-                    );
-                  })}
+        <AlarmCard status={primaryStatus} loading={isLoading} oblastLabel={oblastLabel} C={C} />
+        <WeatherWidget />
+        <CurfewBanner />
+
+        {/* ── Events feed — iOS grouped style ── */}
+        {groups.length > 0 && (
+          <View style={s.feedSection}>
+            {groups.map((group) => (
+              <View key={group.label} style={s.feedGroup}>
+                {/* Section header */}
+                <Text style={[s.feedGroupLabel, { color: C.textMuted }]}>{group.label}</Text>
+                {/* iOS inset grouped card */}
+                <View style={[s.feedCard, { backgroundColor: C.surface }]}>
+                  {group.events.map((ev, i) => (
+                    <EventRow
+                      key={ev.id}
+                      ev={ev}
+                      isLast={i === group.events.length - 1}
+                      C={C}
+                    />
+                  ))}
                 </View>
-              ))}
-            </View>
+              </View>
+            ))}
           </View>
-        );
-      })()}
-    </ScrollView>
+        )}
+      </Animated.ScrollView>
+    </View>
   );
 }
 
@@ -276,138 +321,76 @@ export default function HomeScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
-  content:   { paddingBottom: 56 },
+  scroll:    { flex: 1 },
+  content:   {},
 
-  // ── Header ──────────────────────────────────────────────────────────────────
+  // ── Large title ──
   header: {
-    paddingTop: Platform.OS === 'ios' ? 64 : 44,
+    paddingTop:        Platform.OS === 'ios' ? 64 : 44,
     paddingHorizontal: Space.xl,
-    paddingBottom: Space.xxl,
+    paddingBottom:     Space.xxl,
   },
-  headerDate: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 1.2,
-    marginBottom: 4,
-  },
-  headerTime: {
-    fontSize: 64,
-    fontWeight: '700',
-    letterSpacing: -2,
-    lineHeight: 68,
-  },
+  headerDate: { fontSize: 11, fontWeight: '600', letterSpacing: 1.2, marginBottom: 4 },
+  headerTime: { fontSize: 64, fontWeight: '700', letterSpacing: -2, lineHeight: 68 },
 
-  // ── AlarmCard Double-Bezel ───────────────────────────────────────────────────
-  alarmShell: {
+  // ── AlarmCard blur ──
+  alarmCard: {
     marginHorizontal: Space.lg,
-    marginBottom: Space.xxl,
-    borderRadius: 24,
-    padding: 5,
-    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom:     Space.xxl,
+    borderRadius:     20,
+    overflow:         'hidden',
   },
-  alarmCore: {
+  alarmBlur: {
     borderRadius: 20,
-    padding: Space.lg,
-    gap: Space.sm,
-    overflow: 'hidden',
+    overflow:     'hidden',
   },
   eyebrow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    borderRadius: 999,
+    flexDirection:     'row',
+    alignItems:        'center',
+    alignSelf:         'flex-start',
+    borderRadius:      999,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    gap: 5,
-    marginBottom: 4,
+    paddingVertical:   4,
+    gap:               5,
+    marginBottom:      4,
   },
-  eyebrowDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  eyebrowText: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.0,
-  },
-  alarmRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.sm,
-  },
-  alarmTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  alarmSub: {
-    ...Typography.bodySm,
-    marginLeft: 36,
-  },
+  dot:         { width: 6, height: 6, borderRadius: 3 },
+  eyebrowText: { fontSize: 10, fontWeight: '700', letterSpacing: 1.0 },
+  statusRow:   { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  statusTitle: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3 },
+  statusSub:   { fontSize: 13, marginLeft: 36 },
 
-  // ── Events Feed Double-Bezel ─────────────────────────────────────────────────
-  feedShell: {
-    marginHorizontal: Space.lg,
-    marginBottom: Space.section,
-    borderRadius: 24,
-    padding: 5,
-    borderWidth: StyleSheet.hairlineWidth,
+  // ── Events feed ──
+  feedSection: { paddingHorizontal: Space.lg },
+  feedGroup:   { marginBottom: Space.xl },
+  feedGroupLabel: {
+    fontSize:          13,
+    fontWeight:        '600',
+    letterSpacing:     0.2,
+    marginBottom:      Space.sm,
+    paddingHorizontal: 4,
   },
-  feedCore: {
-    borderRadius: 20,
-    paddingVertical: Space.md,
-    overflow: 'hidden',
-  },
-
-  // Day divider with flanking lines
-  dayRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: Space.lg,
-    marginBottom: Space.sm,
-    gap: Space.sm,
-  },
-  dayLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  dayText: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 0.5,
+  feedCard: {
+    borderRadius: 12,
+    overflow:     'hidden',
   },
 
   // Event row
-  sep: { height: StyleSheet.hairlineWidth },
+  sep:      { height: StyleSheet.hairlineWidth },
   eventRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection:     'row',
+    alignItems:        'center',
     paddingHorizontal: Space.lg,
-    paddingVertical: 10,
-    gap: Space.md,
+    paddingVertical:   11,
+    gap:               Space.md,
   },
   eventIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 34, height: 34, borderRadius: 999,
+    alignItems: 'center', justifyContent: 'center',
   },
-  eventTime: {
-    fontSize: 13,
-    fontWeight: '600',
-    width: 44,
-    letterSpacing: -0.2,
-  },
-  eventContent: { flex: 1 },
-  eventName: {
-    fontSize: 14,
-    fontWeight: '600',
-    letterSpacing: -0.1,
-  },
-  eventOblast: {
-    fontSize: 12,
-    marginTop: 1,
-  },
+  eventTime:   { fontSize: 13, fontWeight: '600', width: 44, letterSpacing: -0.2 },
+  eventName:   { fontSize: 14, fontWeight: '600', letterSpacing: -0.1 },
+  eventOblast: { fontSize: 12, marginTop: 1 },
 
-  // Skeletons
-  skeletonLine: { height: 13, borderRadius: Radius.sm, opacity: 0.3 },
+  skeleton: { height: 13, borderRadius: 6, opacity: 0.2, backgroundColor: '#888' },
 });

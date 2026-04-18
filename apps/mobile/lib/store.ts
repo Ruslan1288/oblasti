@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Theme } from '@/constants/colors';
 
 export interface AlarmHistoryEntry {
@@ -19,6 +21,7 @@ export interface UserPreferences {
   outageOblastId: string; // oblast id from ukraine-map (e.g. 'kyiv_oblast', 'kyiv_city')
   // Empty array = watch ALL oblasts; non-empty = only these oblast IDs
   watchedOblasts: string[];
+  onboarded: boolean;
 }
 
 interface AppState {
@@ -34,50 +37,63 @@ interface AppState {
   setOutageSource: (source: 'oblast' | 'city') => void;
   setOutageOblastId: (id: string) => void;
   setWatchedOblasts: (oblasts: string[]) => void;
+  setOnboarded: (v: boolean) => void;
   alarmHistory: AlarmHistoryEntry[];
   pushAlarmHistory: (entry: AlarmHistoryEntry) => void;
 }
 
-export const useAppStore = create<AppState>((set) => ({
-  prefs: {
-    district: '',
-    outageGroup: '',
-    address: '',
-    notifyAlarm: true,
-    notifyCurfew: true,
-    notifyOutage: true,
-    fcmToken: null,
-    theme: 'light',
-    outageSource: 'oblast',
-    outageOblastId: 'kyiv_oblast',
-    watchedOblasts: [], // empty = all
-  },
-  setDistrict: (district) =>
-    set((s) => ({ prefs: { ...s.prefs, district } })),
-  setOutageGroup: (outageGroup) =>
-    set((s) => ({ prefs: { ...s.prefs, outageGroup } })),
-  setAddress: (address) =>
-    set((s) => ({ prefs: { ...s.prefs, address } })),
-  setNotifyAlarm: (notifyAlarm) =>
-    set((s) => ({ prefs: { ...s.prefs, notifyAlarm } })),
-  setNotifyCurfew: (notifyCurfew) =>
-    set((s) => ({ prefs: { ...s.prefs, notifyCurfew } })),
-  setNotifyOutage: (notifyOutage) =>
-    set((s) => ({ prefs: { ...s.prefs, notifyOutage } })),
-  setFcmToken: (fcmToken) =>
-    set((s) => ({ prefs: { ...s.prefs, fcmToken } })),
-  setTheme: (theme) =>
-    set((s) => ({ prefs: { ...s.prefs, theme } })),
-  setOutageSource: (outageSource) =>
-    set((s) => ({ prefs: { ...s.prefs, outageSource } })),
-  setOutageOblastId: (outageOblastId) =>
-    set((s) => ({ prefs: { ...s.prefs, outageOblastId } })),
-  setWatchedOblasts: (watchedOblasts) =>
-    set((s) => ({ prefs: { ...s.prefs, watchedOblasts } })),
-  alarmHistory: [],
-  pushAlarmHistory: (entry) =>
-    set((s) => ({ alarmHistory: [entry, ...s.alarmHistory].slice(0, 50) })),
-}));
+export const useAppStore = create<AppState>()(
+  persist(
+    (set) => ({
+      prefs: {
+        district: '',
+        outageGroup: '',
+        address: '',
+        notifyAlarm: true,
+        notifyCurfew: true,
+        notifyOutage: true,
+        fcmToken: null,
+        theme: 'light',
+        outageSource: 'oblast',
+        outageOblastId: 'kyiv_oblast',
+        watchedOblasts: [], // empty = all
+        onboarded: false,
+      },
+      setDistrict: (district) =>
+        set((s) => ({ prefs: { ...s.prefs, district } })),
+      setOutageGroup: (outageGroup) =>
+        set((s) => ({ prefs: { ...s.prefs, outageGroup } })),
+      setAddress: (address) =>
+        set((s) => ({ prefs: { ...s.prefs, address } })),
+      setNotifyAlarm: (notifyAlarm) =>
+        set((s) => ({ prefs: { ...s.prefs, notifyAlarm } })),
+      setNotifyCurfew: (notifyCurfew) =>
+        set((s) => ({ prefs: { ...s.prefs, notifyCurfew } })),
+      setNotifyOutage: (notifyOutage) =>
+        set((s) => ({ prefs: { ...s.prefs, notifyOutage } })),
+      setFcmToken: (fcmToken) =>
+        set((s) => ({ prefs: { ...s.prefs, fcmToken } })),
+      setTheme: (theme) =>
+        set((s) => ({ prefs: { ...s.prefs, theme } })),
+      setOutageSource: (outageSource) =>
+        set((s) => ({ prefs: { ...s.prefs, outageSource } })),
+      setOutageOblastId: (outageOblastId) =>
+        set((s) => ({ prefs: { ...s.prefs, outageOblastId } })),
+      setWatchedOblasts: (watchedOblasts) =>
+        set((s) => ({ prefs: { ...s.prefs, watchedOblasts } })),
+      setOnboarded: (onboarded) =>
+        set((s) => ({ prefs: { ...s.prefs, onboarded } })),
+      alarmHistory: [],
+      pushAlarmHistory: (entry) =>
+        set((s) => ({ alarmHistory: [entry, ...s.alarmHistory].slice(0, 50) })),
+    }),
+    {
+      name: 'oblasti-prefs-v1',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({ prefs: state.prefs, alarmHistory: state.alarmHistory }),
+    }
+  )
+);
 
 // 7 районів Київської області (адміністративна реформа 2020 р.)
 export const KYIV_OBLAST_DISTRICTS = [

@@ -38,6 +38,10 @@ export const DarkColors = {
   inputBg:          '#1C1C1E',
   inputBorder:      '#3A3A3C',
   overlay:          'rgba(0,0,0,0.75)',
+
+  ultraThin:        'rgba(28,28,30,0.55)',
+  thinMat:          'rgba(28,28,30,0.72)',
+  regularMat:       'rgba(28,28,30,0.85)',
 } as const;
 
 export const LightColors = {
@@ -80,6 +84,10 @@ export const LightColors = {
   inputBg:          '#F9FAFB',
   inputBorder:      '#D1D5DB',
   overlay:          'rgba(0,0,0,0.4)',
+
+  ultraThin:        'rgba(242,242,247,0.55)',
+  thinMat:          'rgba(255,255,255,0.72)',
+  regularMat:       'rgba(255,255,255,0.85)',
 } as const;
 
 export type ThemeColors = {
@@ -92,6 +100,7 @@ export type ThemeColors = {
   textPrimary: string; textSecondary: string; textMuted: string; textOnBlue: string; textOnYellow: string;
   tabBg: string; tabBorder: string; tabActive: string; tabInactive: string;
   separator: string; inputBg: string; inputBorder: string; overlay: string;
+  ultraThin: string; thinMat: string; regularMat: string;
 };
 export type Theme = 'dark' | 'light';
 

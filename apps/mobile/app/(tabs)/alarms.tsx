@@ -3,6 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
+  Animated,
   ScrollView,
   Switch,
   TouchableOpacity,
@@ -11,11 +12,12 @@ import {
   Platform,
   Modal,
   SafeAreaView,
-  Animated,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
+import { useLargeTitle } from '@/hooks/useLargeTitle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchAlarms, fetchDistricts, fetchAlarmHistory, type RegionStatus, type DistrictStatus } from '@/lib/api';
 import { useAppStore } from '@/lib/store';
 import { UkraineAlarmMap } from '@/components/UkraineAlarmMap';
@@ -24,6 +26,8 @@ import { requestPermissionsAndRegister } from '@/lib/notifications';
 import type { ThemeColors } from '@/constants/colors';
 import { Typography } from '@/constants/typography';
 import { Space, Radius, Shadow } from '@/constants/spacing';
+import { BlurView } from 'expo-blur';
+import { useShimmer } from '@/hooks/useShimmer';
 
 // ── Pulse hook ────────────────────────────────────────────────────────────────
 
@@ -175,10 +179,11 @@ const ns = StyleSheet.create({
 
 // ── Mock data ─────────────────────────────────────────────────────────────────
 
-const MOCK_ACTIVE_NAMES = ['Дніпропетровська область', 'Донецька область', 'Запорізька область', 'Луганська область', 'Сумська область', 'Харківська область', 'Чернігівська область'];
-const MOCK_ALARMS: RegionStatus[] = MOCK_ACTIVE_NAMES.map((name) => ({
+// Fallback — показується ТІЛЬКИ коли API недоступний (мережева помилка)
+const FALLBACK_ALARM_NAMES = ['Дніпропетровська область', 'Донецька область', 'Запорізька область', 'Луганська область', 'Сумська область', 'Харківська область', 'Чернігівська область'];
+const FALLBACK_ALARMS: RegionStatus[] = FALLBACK_ALARM_NAMES.map((name) => ({
   oblast_uid: name.toLowerCase().replace(/\s+/g, '_'),
-  oblast_name: name, alert_type: 'AIR',
+  oblast_name: name, alert_type: 'AIR' as const,
   started_at: new Date(Date.now() - 25 * 60000).toISOString(),
   is_active: true,
 }));
@@ -198,6 +203,7 @@ function OblastPopup({ oblastName, districts, onClose }: { oblastName: string; d
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={p.overlay} activeOpacity={1} onPress={onClose}>
+        <BlurView tint={C.bg === '#0A0A0A' ? 'dark' : 'light'} intensity={40} style={StyleSheet.absoluteFill} />
         <TouchableOpacity activeOpacity={1} style={[p.shell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
           <View style={[p.core, { backgroundColor: C.surface }]}>
             <View style={p.cardHeader}>
@@ -253,43 +259,59 @@ export default function AlarmsScreen() {
   });
 
   const alarms = useMemo(() => {
-    if (!rawAlarms) return MOCK_ALARMS;
-    return rawAlarms.some((a) => a.is_active) ? rawAlarms : MOCK_ALARMS;
+    // Показуємо реальні дані завжди коли API відповів (навіть якщо тривог немає)
+    // Fallback тільки при мережевій помилці (rawAlarms === undefined)
+    return rawAlarms ?? FALLBACK_ALARMS;
   }, [rawAlarms]);
 
   const activeAlarms = alarms.filter((a) => a.is_active);
   const activeCount  = activeAlarms.length;
   const pulseOpacity = usePulse(activeCount > 0);
+  const isDark = C.bg === '#0A0A0A';
+  const { top: safeTop } = useSafeAreaInsets();
+
+  const { onScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();
+  const shimmerOpacity = useShimmer();
 
   const handleOblastPress = useCallback((name: string, d: DistrictStatus[]) => setPopup({ name, districts: d }), []);
 
   return (
     <View style={[s.container, { backgroundColor: C.bg }]}>
-      {/* ── Header ── */}
-      <View style={s.header}>
+      <Animated.ScrollView
+        style={{ flex: 1 }}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={s.content}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        contentInset={{ top: 0, bottom: 0 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />}
+      >
+      {/* ── Large title header ── */}
+      <Animated.View style={[s.header, {
+        paddingTop: safeTop + 17,
+        opacity: largeTitleOpacity,
+        transform: [{ translateY: largeTitleTranslateY }],
+      }]}>
         <View style={{ flex: 1 }}>
           <Text style={[s.eyebrowLabel, { color: C.textMuted }]}>ТРИВОГИ</Text>
           <Text style={[s.headerTitle, { color: C.textPrimary }]}>Повітряна тривога</Text>
         </View>
 
-        {/* Active count badge — Double-Bezel pill */}
+        {/* Active count badge */}
         <View style={[s.badgeShell, { backgroundColor: activeCount > 0 ? C.dangerDim : C.safeDim, borderColor: activeCount > 0 ? C.dangerBorder : C.safe + '30' }]}>
           <Animated.View style={[s.badgeDot, { backgroundColor: activeCount > 0 ? C.danger : C.safe, opacity: pulseOpacity }]} />
           <Text style={[s.badgeText, { color: activeCount > 0 ? C.danger : C.safe }]}>
             {activeCount > 0 ? `${activeCount} тривог` : 'Спокійно'}
           </Text>
         </View>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={s.content}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />}
-      >
+      </Animated.View>
         {/* ── Map — Double-Bezel ── */}
         <View style={[s.mapShell, { backgroundColor: C.surface, borderColor: C.surfaceBorder, ...Shadow.sm }]}>
           <View style={[s.mapCore, { backgroundColor: C.surface }]}>
             {isLoading
-              ? <View style={[s.mapSkeleton, { height: mapWidth * 0.58, backgroundColor: C.surfaceBorder }]} />
+              ? <Animated.View style={[s.mapSkeleton, { height: mapWidth * 0.58, backgroundColor: C.surfaceBorder, opacity: shimmerOpacity }]} />
               : <UkraineAlarmMap alarms={alarms} districts={districts} width={mapWidth} C={C} onOblastPress={handleOblastPress} />
             }
           </View>
@@ -387,7 +409,7 @@ export default function AlarmsScreen() {
             </View>
           </>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
 
       {popup && (
         <OblastPopup oblastName={popup.name} districts={popup.districts} onClose={() => setPopup(null)} />
@@ -401,13 +423,12 @@ export default function AlarmsScreen() {
 const s = StyleSheet.create({
   container: { flex: 1 },
 
-  // Header
+  // Large title header
   header: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingTop: Platform.OS === 'ios' ? 64 : 44,
-    paddingHorizontal: Space.xl,
-    paddingBottom: Space.lg,
+    paddingBottom: Space.xl,
   },
   eyebrowLabel: {
     fontSize: 11,
@@ -416,7 +437,7 @@ const s = StyleSheet.create({
     marginBottom: 4,
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 34,
     fontWeight: '700',
     letterSpacing: -0.5,
   },
@@ -451,7 +472,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     padding: Space.lg,
   },
-  mapSkeleton: { width: '100%', borderRadius: 12, opacity: 0.35 },
+  mapSkeleton: { width: '100%', borderRadius: 12 },
 
   // Notifications pill
   notifyPill: {
@@ -549,7 +570,7 @@ const s = StyleSheet.create({
 });
 
 const p = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)', justifyContent: 'flex-end', overflow: 'hidden' },
   shell: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
