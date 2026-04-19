@@ -29,6 +29,8 @@ import { Space, Radius, Shadow } from '@/constants/spacing';
 import { BlurView } from 'expo-blur';
 import { useShimmer } from '@/hooks/useShimmer';
 import { usePulse } from '@/hooks/usePulse';
+import { useIsDark } from '@/hooks/useIsDark';
+import { QueryError } from '@/components/QueryError';
 
 // ── Notifications Sheet ───────────────────────────────────────────────────────
 
@@ -185,10 +187,11 @@ function fmtDateTime(d: Date) {
 
 function OblastPopup({ oblastName, districts, onClose }: { oblastName: string; districts: DistrictStatus[]; onClose: () => void }) {
   const C = useTheme();
+  const isDark = useIsDark();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={p.overlay} activeOpacity={1} onPress={onClose}>
-        <BlurView tint={C.bg === '#0A0A0A' ? 'dark' : 'light'} intensity={40} style={StyleSheet.absoluteFill} />
+        <BlurView tint={isDark ? 'dark' : 'light'} intensity={40} style={StyleSheet.absoluteFill} />
         <TouchableOpacity activeOpacity={1} style={[p.shell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
           <View style={[p.core, { backgroundColor: C.surface }]}>
             <View style={p.cardHeader}>
@@ -233,7 +236,7 @@ export default function AlarmsScreen() {
   const { prefs } = useAppStore();
   const [popup, setPopup] = useState<{ name: string; districts: DistrictStatus[] } | null>(null);
 
-  const { data: rawAlarms, isLoading, refetch, isRefetching } = useQuery({
+  const { data: rawAlarms, isLoading, isError: alarmsError, refetch, isRefetching } = useQuery({
     queryKey: ['alarms'], queryFn: fetchAlarms, refetchInterval: 15_000,
   });
   const { data: districts = [] } = useQuery<DistrictStatus[]>({
@@ -252,7 +255,7 @@ export default function AlarmsScreen() {
   const activeAlarms = alarms.filter((a) => a.is_active);
   const activeCount  = activeAlarms.length;
   const pulseOpacity = usePulse(activeCount > 0);
-  const isDark = C.bg === '#0A0A0A';
+  const isDark = useIsDark();
   const { top: safeTop } = useSafeAreaInsets();
 
   const { onScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();
@@ -292,6 +295,11 @@ export default function AlarmsScreen() {
           </Text>
         </View>
       </Animated.View>
+        {/* ── Error state ── */}
+        {alarmsError && !rawAlarms && (
+          <QueryError onRetry={refetch} message="Не вдалось завантажити тривоги" />
+        )}
+
         {/* ── Map — Double-Bezel ── */}
         <View style={[s.mapShell, { backgroundColor: C.surface, borderColor: C.surfaceBorder, ...Shadow.sm }]}>
           <View style={[s.mapCore, { backgroundColor: C.surface }]}>

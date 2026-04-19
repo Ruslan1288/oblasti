@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
+import { useIsDark } from '@/hooks/useIsDark';
 import { useAppStore } from '@/lib/store';
 import { useLargeTitle } from '@/hooks/useLargeTitle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -86,7 +87,7 @@ function Row({
 
 export default function SettingsScreen() {
   const C = useTheme();
-  const isDark = C.bg === '#0A0A0A';
+  const isDark = useIsDark();
   const { prefs, setNotifyAlarm, setNotifyCurfew, setNotifyOutage, setTheme, setOnboarded } = useAppStore();
   const { top: safeTop } = useSafeAreaInsets();
   const { onScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();

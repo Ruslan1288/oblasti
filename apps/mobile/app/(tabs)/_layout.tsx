@@ -5,6 +5,7 @@ import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useRef } from 'react';
 import { useTheme } from '@/hooks/useTheme';
+import { useIsDark } from '@/hooks/useIsDark';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -58,7 +59,7 @@ function TabIcon({ focused, color, icon, iconFocused, C }: {
 
 export default function TabsLayout() {
   const C = useTheme();
-  const isDark = C.bg === '#0A0A0A';
+  const isDark = useIsDark();
 
   return (
     <Tabs

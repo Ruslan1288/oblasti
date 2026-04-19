@@ -31,6 +31,7 @@ import { Typography } from '@/constants/typography';
 import { Space, Radius, Shadow } from '@/constants/spacing';
 import { OBLAST_GROUPS, CITY_GROUPS } from '@/constants/outage-groups';
 import { usePulse } from '@/hooks/usePulse';
+import { useIsDark } from '@/hooks/useIsDark';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -383,7 +384,7 @@ export default function OutageScreen() {
   };
 
   const oblastLabel = OBLAST_OPTIONS.find((o) => o.id === prefs.outageOblastId)?.label ?? '';
-  const isDark = C.bg === '#0A0A0A';
+  const isDark = useIsDark();
   const { top: safeTop } = useSafeAreaInsets();
   const { onScroll: onLargeTitleScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();
 
@@ -515,7 +516,7 @@ export default function OutageScreen() {
                 <View style={[s.errorCore, { backgroundColor: C.dangerDim }]}>
                   <Ionicons name="cloud-offline-outline" size={40} color={C.danger} />
                   <Text style={[s.errorTitle, { color: C.textPrimary }]}>Не вдалось завантажити</Text>
-                  <Text style={[s.errorSub, { color: C.textSecondary }]}>{String((error as Error).message)}</Text>
+                  <Text style={[s.errorSub, { color: C.textSecondary }]}>Перевір з'єднання і спробуй ще раз</Text>
                 </View>
               </View>
             ) : (

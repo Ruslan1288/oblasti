@@ -3,6 +3,7 @@ import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
+import { useIsDark } from '@/hooks/useIsDark';
 import { Space } from '@/constants/spacing';
 
 const TITLE_ROW_H = 44;
@@ -24,7 +25,7 @@ export function ProgressiveBlurHeader({
   right,
 }: Props) {
   const C      = useTheme();
-  const isDark = C.bg === '#0A0A0A';
+  const isDark = useIsDark();
   const insets = useSafeAreaInsets();
   const HEADER_H = insets.top + TITLE_ROW_H;
 

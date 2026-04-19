@@ -151,10 +151,11 @@ function slotsToWindows(slots: Record<string, number>): OutageWindow[] {
 export async function fetchOutageOblast(group: string, date: string): Promise<DaySchedule> {
   const raw = await fetchWithTimeout(SVITLO_PROXY_URL, { headers: { Accept: 'application/json' } });
   if (!raw.ok) throw new Error(`Svitlo-proxy HTTP ${raw.status}`);
-  const data: SvitloProxyData = await raw.json();
+  const data = await raw.json() as Partial<SvitloProxyData>;
+  if (!Array.isArray(data?.regions)) throw new Error('Svitlo-proxy: unexpected response structure');
   const oblast = data.regions.find((r) => r.cpu === 'kiivska-oblast');
   if (!oblast) throw new Error('kiivska-oblast not found');
-  const grp = oblast.schedule[group];
+  const grp = oblast.schedule?.[group];
   if (!grp) throw new Error(`Group ${group} not found`);
   const daySlots = grp[date];
   if (!daySlots) throw new Error(`No data for ${date}`);
@@ -179,8 +180,9 @@ export async function fetchOutageCity(group: string, date: string): Promise<DayS
   const data = await get<Record<string, YasnoGroup>>(
     `${YASNO_BASE}/regions/25/dsos/902/planned-outages`
   );
+  if (typeof data !== 'object' || data === null) throw new Error('Yasno: unexpected response structure');
   const grp = data[group];
-  if (!grp) throw new Error(`Yasno: group ${group} not found`);
+  if (!grp?.today?.slots || !grp?.tomorrow?.slots) throw new Error(`Yasno: group ${group} not found or malformed`);
   const todayDate = grp.today.date.slice(0, 10);
   const day = todayDate === date ? grp.today : grp.tomorrow;
   const windows: OutageWindow[] = day.slots

@@ -93,7 +93,10 @@ export async function fetchWeather(): Promise<WeatherData> {
   }
 
   const json = await response.json();
-  const c = json.current;
+  const c = json?.current;
+  const h = json?.hourly;
+  if (!c || typeof c.temperature_2m !== 'number') throw new WeatherError('api-error');
+  if (!h?.time || !h?.temperature_2m || !h?.weathercode) throw new WeatherError('api-error');
 
   return {
     temperature: Math.round(c.temperature_2m),
@@ -102,11 +105,7 @@ export async function fetchWeather(): Promise<WeatherData> {
     windSpeed: Math.round(c.windspeed_10m),
     humidity: Math.round(c.relativehumidity_2m),
     updatedAt: new Date().toISOString(),
-    hourly: processHourly(
-      json.hourly.time,
-      json.hourly.temperature_2m,
-      json.hourly.weathercode,
-    ),
+    hourly: processHourly(h.time, h.temperature_2m, h.weathercode),
   };
 }
 

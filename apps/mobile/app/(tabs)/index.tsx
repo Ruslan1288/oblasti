@@ -31,6 +31,8 @@ import { WeatherWidget } from '@/components/WeatherWidget';
 import { CurfewBanner } from '@/components/CurfewBanner';
 import { WelcomeSheet } from '@/components/WelcomeSheet';
 import { usePulse } from '@/hooks/usePulse';
+import { useIsDark } from '@/hooks/useIsDark';
+import { QueryError } from '@/components/QueryError';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -94,7 +96,7 @@ function AlarmCard({ status, loading, oblastLabel, C }: {
   const pulseOpacity = usePulse(isActive, 900);
   const duration    = useAlarmDuration(status?.started_at, isActive);
   const { scale, onPressIn, onPressOut } = useSpringPress(0.98);
-  const isDark = C.bg === '#0A0A0A';
+  const isDark = useIsDark();
 
   // Spring punch when alarm state changes
   const cardScale = useRef(new Animated.Value(1)).current;
@@ -202,10 +204,10 @@ function EventRow({ ev, isLast, C }: { ev: AlarmEvent; isLast: boolean; C: Theme
 export default function HomeScreen() {
   const C = useTheme();
   const { prefs, setOnboarded } = useAppStore();
-  const isDark = C.bg === '#0A0A0A';
+  const isDark = useIsDark();
   const { top: safeTop } = useSafeAreaInsets();
 
-  const { data: alarms, isLoading, refetch, isRefetching } = useQuery({
+  const { data: alarms, isLoading, isError: alarmsError, refetch, isRefetching } = useQuery({
     queryKey: ['alarms'],
     queryFn: fetchAlarms,
     refetchInterval: 15_000,
@@ -271,7 +273,10 @@ export default function HomeScreen() {
           <Text style={[s.headerTime, { color: C.textPrimary }]}>{time}</Text>
         </Animated.View>
 
-        <AlarmCard status={primaryStatus} loading={isLoading} oblastLabel={oblastLabel} C={C} />
+        {alarmsError && !alarms
+          ? <QueryError onRetry={refetch} message="Не вдалось завантажити статус тривог" />
+          : <AlarmCard status={primaryStatus} loading={isLoading} oblastLabel={oblastLabel} C={C} />
+        }
         <WeatherWidget />
         <CurfewBanner />
 
