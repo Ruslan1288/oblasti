@@ -156,7 +156,7 @@ const ns = StyleSheet.create({
   closeBtn:     { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   content:      { padding: Space.lg },
   sectionTitle: { ...Typography.labelSm, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: Space.xl, marginBottom: Space.sm, marginLeft: Space.xs },
-  shell:        { borderRadius: 20, padding: 4, borderWidth: StyleSheet.hairlineWidth, marginBottom: 0 },
+  shell:        { borderRadius: Radius.xl, padding: 4, borderWidth: StyleSheet.hairlineWidth, marginBottom: 0 },
   core:         { borderRadius: 17, overflow: 'hidden' },
   row:          { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Space.lg, paddingVertical: Space.md + 2, gap: Space.md, minHeight: 56 },
   iconWrap:     { width: 30, height: 30, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
@@ -453,14 +453,14 @@ const s = StyleSheet.create({
 
   // Map Double-Bezel
   mapShell: {
-    borderRadius: 24,
+    borderRadius: Radius.xxl,
     padding: 5,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: Space.md,
     marginTop: Space.sm,
   },
   mapCore: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     overflow: 'hidden',
     alignItems: 'center',
     padding: Space.lg,
@@ -502,13 +502,13 @@ const s = StyleSheet.create({
 
   // Status Double-Bezel
   statusShell: {
-    borderRadius: 24,
+    borderRadius: Radius.xxl,
     padding: 5,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: Space.xl,
   },
   statusCore: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     padding: Space.lg,
     gap: Space.sm,
     overflow: 'hidden',
@@ -541,12 +541,12 @@ const s = StyleSheet.create({
 
   // History Double-Bezel
   histShell: {
-    borderRadius: 24,
+    borderRadius: Radius.xxl,
     padding: 5,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: Space.section,
   },
-  histCore: { borderRadius: 20, overflow: 'hidden', paddingVertical: Space.sm },
+  histCore: { borderRadius: Radius.xl, overflow: 'hidden', paddingVertical: Space.sm },
   histRow: {
     flexDirection: 'row',
     paddingHorizontal: Space.lg,

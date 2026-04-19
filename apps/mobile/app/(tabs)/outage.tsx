@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -72,6 +72,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 function HourGrid({ windows, isToday }: { windows: OutageWindow[]; isToday: boolean }) {
   const C = useTheme();
   const nowH = new Date().getHours();
+  const blueAlpha = useMemo(() => C.blue + '18', [C.blue]);
 
   const bgColor: Record<HourStatus, string> = {
     on:       C.safeDim,
@@ -108,7 +109,7 @@ function HourGrid({ windows, isToday }: { windows: OutageWindow[]; isToday: bool
                       s.hourCell,
                       { backgroundColor: bgColor[status], opacity: isPast ? 0.38 : 1 },
                       isCurrent && {
-                        backgroundColor: C.blue + '18',
+                        backgroundColor: blueAlpha,
                         shadowColor: C.blue,
                         shadowOpacity: 0.45,
                         shadowRadius: 8,
@@ -599,7 +600,7 @@ const s = StyleSheet.create({
     marginBottom:  Space.lg,
   },
   statusCore: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     padding:      Space.lg,
     gap:          Space.sm,
     overflow:     'hidden',
@@ -635,7 +636,7 @@ const s = StyleSheet.create({
     marginBottom:  Space.section,
   },
   gridCore: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     overflow:     'hidden',
   },
   gridRows: {
@@ -672,10 +673,10 @@ const s = StyleSheet.create({
 
   // ── Error Double-Bezel ───────────────────────────────────────────────────────
   errorShell: {
-    borderRadius: 24, padding: 5, borderWidth: StyleSheet.hairlineWidth, marginBottom: Space.section,
+    borderRadius: Radius.xxl, padding: 5, borderWidth: StyleSheet.hairlineWidth, marginBottom: Space.section,
   },
   errorCore: {
-    borderRadius: 20, padding: 40, alignItems: 'center', gap: Space.md,
+    borderRadius: Radius.xl, padding: 40, alignItems: 'center', gap: Space.md,
   },
   errorTitle: { fontSize: 17, fontWeight: '700' },
   errorSub:   { fontSize: 13, textAlign: 'center' },
@@ -683,7 +684,7 @@ const s = StyleSheet.create({
   // ── Wizard ───────────────────────────────────────────────────────────────────
   wizardScroll: { padding: Space.xl, paddingTop: Space.lg, alignItems: 'center' },
   wizardIconShell: {
-    width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    width: 64, height: 64, borderRadius: Radius.xl, alignItems: 'center', justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth, marginBottom: Space.lg,
   },
   wizardEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1.2, marginBottom: 6 },
@@ -697,7 +698,7 @@ const s = StyleSheet.create({
 
   // Oblast picker Double-Bezel
   pickerShell: {
-    borderRadius: 20, padding: 4, borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.xl, padding: 4, borderWidth: StyleSheet.hairlineWidth,
     width: '100%', marginBottom: Space.md,
   },
   pickerCore: {

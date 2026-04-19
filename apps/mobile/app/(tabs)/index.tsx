@@ -17,7 +17,7 @@ import { useLargeTitle } from '@/hooks/useLargeTitle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSpringPress } from '@/hooks/useSpringPress';
 import type { ThemeColors } from '@/constants/colors';
-import { Space } from '@/constants/spacing';
+import { Space, Radius } from '@/constants/spacing';
 import {
   fetchAlarms,
   fetchAlarmEvents,
@@ -131,7 +131,7 @@ function AlarmCard({ status, loading, oblastLabel, C }: {
             style={s.alarmBlur}
           >
             {/* Color overlay */}
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: overlayColor, borderRadius: 20 }]} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: overlayColor, borderRadius: Radius.xl }]} />
 
             {loading ? (
               <View style={{ gap: 10, padding: Space.lg }}>
@@ -331,7 +331,7 @@ const s = StyleSheet.create({
     overflow:         'hidden',
   },
   alarmBlur: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     overflow:     'hidden',
   },
   eyebrow: {
