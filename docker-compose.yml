@@ -61,23 +61,6 @@ services:
     ports:
       - "8081:8081"
 
-  shelters-service:
-    build:
-      context: ./shelters-service
-      dockerfile: Dockerfile
-    container_name: oblasti_shelters
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-oblasti}:${POSTGRES_PASSWORD:-oblasti_dev}@postgres:5432/${POSTGRES_DB:-oblasti}?sslmode=disable
-      HTTP_PORT: "8082"
-      LOG_LEVEL: info
-      GEOJSON_CACHE_TTL_SECONDS: "3600"
-    ports:
-      - "8082:8082"
-
   outage-service:
     build:
       context: ./outage-service

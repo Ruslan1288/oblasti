@@ -21,18 +21,6 @@ export interface DistrictStatus {
   started_at: string;
 }
 
-export interface Shelter {
-  id: string;
-  name: string;
-  address: string;
-  shelter_type: 'basement' | 'metro' | 'civil_defense' | 'other';
-  capacity: number | null;
-  accessible: boolean;
-  lat: number;
-  lon: number;
-  distance_m?: number;
-}
-
 export interface OutageWindow {
   start_time: string; // "HH:MM"
   end_time: string;
@@ -112,9 +100,6 @@ export interface AlarmEvent {
 
 export const fetchAlarmEvents = (): Promise<AlarmEvent[]> =>
   get<AlarmEvent[]>(ENDPOINTS.alarmEvents);
-
-export const fetchSheltersNearby = (lat: number, lon: number, radius = 2000): Promise<Shelter[]> =>
-  get<Shelter[]>(`${ENDPOINTS.sheltersNearby}?lat=${lat}&lon=${lon}&radius=${radius}`);
 
 export const fetchOutageSchedule = (group: string, date: string): Promise<DaySchedule> =>
   get<DaySchedule>(ENDPOINTS.outageSchedule(group, date));

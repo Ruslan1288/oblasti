@@ -35,7 +35,6 @@ GitHub: https://github.com/Ruslan1288/oblasti.git
 oblasti/
 ├── apps/mobile/          ← React Native / Expo (основний продукт)
 ├── alarm-service/        ← Go, мікросервіс тривог
-├── shelters-service/     ← Go, мікросервіс укриттів
 ├── outage-service/       ← Go, графіки відключень (legacy)
 ├── curfew-service/       ← Go, комендантська година
 ├── infra/postgres/init/  ← SQL ініціалізація схем БД
@@ -345,22 +344,14 @@ POST /v1/devices/register        — реєстрація push-токена
 
 ---
 
-## 5. Бекенд: shelters-service (`shelters-service/`)
-
-- `GET /v1/shelters/nearby?lat=&lon=&radius=` — укриття в радіусі
-- PostgreSQL з PostGIS для геозапитів
-- **UI поки не показує укриття** (дані є, але розділ прихований до отримання якісних даних)
-
----
-
-## 6. Бекенд: curfew-service (`curfew-service/`)
+## 5. Бекенд: curfew-service (`curfew-service/`)
 
 - Дані про комендантські години по регіонах
 - **UI поки не відображає** (є в API, не реалізовано в mobile)
 
 ---
 
-## 7. Зовнішні API
+## 6. Зовнішні API
 
 | Сервіс | URL | Призначення | Ліміти |
 |--------|-----|-------------|--------|
@@ -372,13 +363,12 @@ POST /v1/devices/register        — реєстрація push-токена
 
 ---
 
-## 8. Інфраструктура
+## 7. Інфраструктура
 
 ### Docker сервіси
 
 ```yaml
 alarm-service    → порт 8081
-shelters-service → порт 8082
 outage-service   → порт 8083 (legacy, не активний)
 curfew-service   → порт 8084
 postgres         → порт 5432
@@ -399,7 +389,6 @@ docker compose down         # зупинити
 ```
 infra/postgres/init/
 ├── 01_alarm_status_schema.sql    — alarm_status (поточний стан)
-├── 02_shelters_schema.sql        — shelters (укриття)
 ├── 03_curfews_schema.sql         — curfews (комендантська)
 ├── 04_alarm_history_schema.sql   — alarm_history (snapshots)
 └── 05_alarm_events_schema.sql    — alarm_events (individual events)
@@ -417,12 +406,12 @@ Firebase JSON: `kyiv-oblast-safety-firebase-adminsdk-fbsvc-1d1b537ccf.json` — 
 
 ---
 
-## 9. Константи
+## 8. Константи
 
 ### `constants/api.ts`
 - `API_HOST` — базовий хост (локальний IP в dev, production URL в prod)
 - `KYIV_OBLAST_UID` — UID Київської обл. за умовчанням
-- `ENDPOINTS` — об'єкт з усіма URL (alarms, districts, events, shelters, outage, curfews, devices)
+- `ENDPOINTS` — об'єкт з усіма URL (alarms, districts, events, outage, curfews, devices)
 
 ### `constants/ukraine-map.ts`
 - `UKRAINE_OBLASTS` — масив 27 регіонів
@@ -437,7 +426,7 @@ Firebase JSON: `kyiv-oblast-safety-firebase-adminsdk-fbsvc-1d1b537ccf.json` — 
 
 ---
 
-## 10. Відомі обмеження і технічний борг
+## 9. Відомі обмеження і технічний борг
 
 ### Стан без персистентності
 Zustand store не зберігається між запусками застосунку. Це означає:
@@ -460,12 +449,11 @@ API повертає `oblast_uid` як числовий рядок ("16", "4"...
 
 ---
 
-## 11. Що не зроблено / Roadmap
+## 10. Що не зроблено / Roadmap
 
 | Фіча | Пріоритет | Складність | Нотатки |
 |------|-----------|------------|---------|
 | Persist налаштувань (AsyncStorage/MMKV) | Висока | Низька | Zustand middleware |
-| Карта укриттів | Середня | Середня | API готовий, UI — ні |
 | Комендантська година в UI | Середня | Низька | API готовий, UI — ні |
 | Реальний push для всіх регіонів | Висока | Середня | Потрібен prod-deploy |
 | Онбординг (перший запуск) | Середня | Середня | Вибір регіону, групи |

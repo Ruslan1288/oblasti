@@ -205,7 +205,7 @@ func (p *Poller) sendPush(ctx context.Context, t transition) {
 
 	if t.activated {
 		title = "🚨 Повітряна тривога"
-		body = "Оголошено тривогу в " + t.status.OblastTitle + ". Негайно прямуйте до укриття!"
+		body = "Оголошено тривогу в " + t.status.OblastTitle + ". Негайно перейдіть у безпечне місце!"
 	} else {
 		title = "✅ Відбій тривоги"
 		body = "Тривогу в " + t.status.OblastTitle + " скасовано. Залишайтеся обережними."

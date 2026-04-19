@@ -7,7 +7,7 @@ FCM_PLACEHOLDER='{"type":"service_account","project_id":"placeholder"}'
 GO=/opt/homebrew/bin/go
 
 # Stop existing
-pkill -f "cmd/alarm|cmd/shelters|cmd/curfew|outage-service/dist" 2>/dev/null || true
+pkill -f "cmd/alarm|cmd/curfew|outage-service/dist" 2>/dev/null || true
 sleep 1
 
 # alarm-service
@@ -21,10 +21,6 @@ export HTTP_PORT=8081
 export LOG_LEVEL=info
 (cd /Users/ruslan/Desktop/Oblasti/alarm-service && $GO run ./cmd/alarm > /tmp/alarm.log 2>&1) &
 echo "alarm-service starting..."
-
-# shelters-service
-(cd /Users/ruslan/Desktop/Oblasti/shelters-service && DATABASE_URL="$PG_URL" HTTP_PORT=8082 LOG_LEVEL=info GEOJSON_CACHE_TTL_SECONDS=3600 $GO run ./cmd/shelters > /tmp/shelters.log 2>&1) &
-echo "shelters-service starting..."
 
 # outage-service
 (cd /Users/ruslan/Desktop/Oblasti/outage-service && GOOGLE_APPLICATION_CREDENTIALS="$CREDS_FILE" DATABASE_URL="$PG_URL" FIREBASE_CREDENTIALS_JSON="$FCM_PLACEHOLDER" HTTP_PORT=8083 DTEK_SCRAPE_MOCK=true NODE_ENV=development TZ=Europe/Kyiv node dist/index.js > /tmp/outage.log 2>&1) &
@@ -40,7 +36,6 @@ sleep 10
 echo ""
 echo "=== Health checks ==="
 curl -sf http://localhost:8081/health && echo " alarm OK" || echo " alarm FAIL"
-curl -sf http://localhost:8082/health && echo " shelters OK" || echo " shelters FAIL"
 curl -sf http://localhost:8083/health && echo " outage OK" || echo " outage FAIL"
 curl -sf http://localhost:8084/health && echo " curfew OK" || echo " curfew FAIL"
 

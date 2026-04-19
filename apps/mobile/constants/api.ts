@@ -2,7 +2,6 @@ const BASE_HOST = process.env.EXPO_PUBLIC_API_HOST ?? 'localhost';
 
 export const API = {
   alarm: `http://${BASE_HOST}:8081`,
-  shelters: `http://${BASE_HOST}:8082`,
   outage: `http://${BASE_HOST}:8083`,
   curfew: `http://${BASE_HOST}:8084`,
 } as const;
@@ -13,8 +12,6 @@ export const ENDPOINTS = {
   alarmsHistory: `${API.alarm}/v1/alarms/history`,
   alarmEvents:   `${API.alarm}/v1/alarms/events`,
   registerToken: `${API.alarm}/v1/tokens`,
-  sheltersNearby: `${API.shelters}/v1/shelters/nearby`,
-  sheltersGeoJSON: `${API.shelters}/v1/shelters/geojson/kyiv-oblast.json`,
   outageSchedule: (group: string, date: string) =>
     `${API.outage}/v1/schedules/group/${encodeURIComponent(group)}?date=${date}`,
   outageAddress: (street: string, house: string) =>

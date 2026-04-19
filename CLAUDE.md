@@ -14,7 +14,6 @@
 oblasti/
 ├── apps/mobile/          ← React Native / Expo (основний фокус)
 ├── alarm-service/        ← Go, повітряні тривоги (порт 8081)
-├── shelters-service/     ← Go, укриття (порт 8082)
 ├── outage-service/       ← Go, графіки світла (порт 8083, legacy)
 ├── curfew-service/       ← Go, комендантська година (порт 8084)
 └── infra/postgres/init/  ← SQL схеми
@@ -140,7 +139,6 @@ Firebase JSON: `kyiv-oblast-safety-firebase-adminsdk-fbsvc-1d1b537ccf.json` — 
 
 ## Що НЕ зроблено
 
-- Офлайн-карта укриттів
 - Реальний deploy (зараз localhost)
 - UI для комендантської години
 - Налаштування сповіщень для конкретних областей
