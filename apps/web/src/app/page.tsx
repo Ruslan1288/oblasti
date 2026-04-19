@@ -1,4 +1,4 @@
-import { fetchAlarms, fetchAlarmEvents, fetchWeather } from '@/lib/api';
+import { fetchAlarms, fetchAlarmEvents, fetchWeather, fetchCurfews } from '@/lib/api';
 import UkraineAlarmMap from '@/components/UkraineAlarmMap';
 
 export const revalidate = 15;
@@ -49,11 +49,14 @@ function formatUpdated(iso: string): string {
 }
 
 export default async function HomePage() {
-  const [regions, events, weather] = await Promise.all([
+  const [regions, events, weather, curfews] = await Promise.all([
     fetchAlarms().catch(() => []),
     fetchAlarmEvents().catch(() => []),
     fetchWeather().catch(() => null),
+    fetchCurfews().catch(() => []),
   ]);
+
+  const activeCurfew = curfews.find((c) => c.is_active) ?? null;
 
   const active = regions.filter((r) => r.is_active);
   const activeCount = active.length;
@@ -112,6 +115,21 @@ export default async function HomePage() {
             <p className="text-xs text-[#636366]">Оновлено {formatUpdated(updatedAt)}</p>
           </div>
         </div>
+
+        {/* Curfew banner */}
+        {activeCurfew && (() => {
+          const start = new Date(activeCurfew.starts_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
+          const end = activeCurfew.ends_at ? new Date(activeCurfew.ends_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' }) : null;
+          const label = end ? `${start} – ${end}` : `з ${start}`;
+          return (
+            <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/25 rounded-full px-4 py-2 mb-4 self-start">
+              <svg className="w-3.5 h-3.5 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                <path fillRule="evenodd" d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z" clipRule="evenodd"/>
+              </svg>
+              <span className="text-xs font-medium text-amber-400">Комендантська година: {label}</span>
+            </div>
+          );
+        })()}
 
         {/* Weather widget */}
         {weather && (
