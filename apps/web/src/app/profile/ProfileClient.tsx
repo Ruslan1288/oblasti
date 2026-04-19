@@ -26,8 +26,8 @@ const DEFAULTS: Settings = {
   region: 'Київська',
   outageGroup: '',
   notifyAlarm: true,
-  notifyCurfew: false,
-  notifyOutage: false,
+  notifyCurfew: true,
+  notifyOutage: true,
 };
 
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -36,9 +36,57 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
       onClick={onToggle}
       className={`w-12 h-7 rounded-full transition-colors relative shrink-0 ${on ? 'bg-blue-500' : 'bg-[#3A3A3C]'}`}
     >
-      <span
-        className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`}
-      />
+      <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
+    </button>
+  );
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="relative w-full sm:max-w-sm bg-[#1C1C1E] rounded-t-3xl sm:rounded-3xl max-h-[80vh] flex flex-col">
+        <div className="flex items-center justify-between px-5 pt-5 pb-4 shrink-0">
+          <h2 className="text-lg font-semibold text-white">{title}</h2>
+          <button onClick={onClose} className="w-8 h-8 rounded-full bg-[#3A3A3C] flex items-center justify-center">
+            <svg className="w-4 h-4 text-[#8E8E93]" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="overflow-y-auto pb-6">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function IconCircle({ color, children }: { color: string; children: React.ReactNode }) {
+  return (
+    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
+      {children}
+    </div>
+  );
+}
+
+function SettingRow({
+  icon, label, value, onPress, chevron = true,
+}: {
+  icon: React.ReactNode; label: string; value?: string; onPress?: () => void; chevron?: boolean;
+}) {
+  return (
+    <button
+      onClick={onPress}
+      disabled={!onPress}
+      className="flex items-center gap-3 px-4 py-3.5 w-full text-left"
+    >
+      {icon}
+      <span className="flex-1 text-sm text-white">{label}</span>
+      {value && <span className="text-sm text-[#8E8E93] mr-1">{value}</span>}
+      {chevron && onPress && (
+        <svg className="w-4 h-4 text-[#636366] shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+        </svg>
+      )}
     </button>
   );
 }
@@ -46,12 +94,17 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 export default function ProfileClient() {
   const [s, setS] = useState<Settings>(DEFAULTS);
   const [loaded, setLoaded] = useState(false);
+  const [showRegion, setShowRegion] = useState(false);
+  const [showGroup, setShowGroup] = useState(false);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem('app_settings');
       if (raw) setS({ ...DEFAULTS, ...JSON.parse(raw) });
     } catch {}
+    // sync outage_group from outage wizard
+    const g = localStorage.getItem('outage_group');
+    if (g) setS((prev) => ({ ...prev, outageGroup: g }));
     setLoaded(true);
   }, []);
 
@@ -59,6 +112,7 @@ export default function ProfileClient() {
     setS((prev) => {
       const next = { ...prev, [key]: val };
       localStorage.setItem('app_settings', JSON.stringify(next));
+      if (key === 'outageGroup') localStorage.setItem('outage_group', val as string);
       return next;
     });
   }
@@ -66,125 +120,180 @@ export default function ProfileClient() {
   if (!loaded) return null;
 
   return (
-    <div className="space-y-4">
-      {/* Theme */}
-      <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-        <div className="rounded-[20px] bg-[#141414] px-4 py-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#8E8E93] mb-3">Вигляд</p>
-          <div className="flex gap-2">
-            {(['dark', 'light'] as const).map((t) => (
+    <div className="space-y-6">
+
+      {/* ── ЗОВНІШНІЙ ВИГЛЯД ── */}
+      <section>
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8E8E93] px-1 mb-2">Зовнішній вигляд</p>
+        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
+          <div className="rounded-[20px] bg-[#141414] px-4 py-3.5 flex items-center gap-3">
+            <IconCircle color="bg-yellow-500/20">
+              <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.592-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.592z" />
+              </svg>
+            </IconCircle>
+            <span className="flex-1 text-sm text-white">{s.theme === 'light' ? 'Світла тема' : 'Темна тема'}</span>
+            <div className="flex bg-[#2C2C2E] rounded-xl p-1 gap-1">
               <button
-                key={t}
-                onClick={() => update('theme', t)}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-colors ${s.theme === t ? 'bg-blue-500 text-white' : 'bg-[#2C2C2E] text-[#8E8E93]'}`}
+                onClick={() => update('theme', 'light')}
+                className={`w-9 h-8 rounded-lg flex items-center justify-center transition-colors ${s.theme === 'light' ? 'bg-blue-500' : ''}`}
               >
-                {t === 'dark' ? '🌙 Темна' : '☀️ Світла'}
+                <svg className={`w-4 h-4 ${s.theme === 'light' ? 'text-white' : 'text-[#8E8E93]'}`} fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.592-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.592z" />
+                </svg>
               </button>
+              <button
+                onClick={() => update('theme', 'dark')}
+                className={`w-9 h-8 rounded-lg flex items-center justify-center transition-colors ${s.theme === 'dark' ? 'bg-blue-500' : ''}`}
+              >
+                <svg className={`w-4 h-4 ${s.theme === 'dark' ? 'text-white' : 'text-[#8E8E93]'}`} fill="currentColor" viewBox="0 0 24 24">
+                  <path fillRule="evenodd" d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z" clipRule="evenodd" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── МІЙ РЕГІОН ── */}
+      <section>
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8E8E93] px-1 mb-2">Мій регіон</p>
+        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
+          <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
+            <SettingRow
+              icon={<IconCircle color="bg-blue-500/20"><svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg></IconCircle>}
+              label="Регіон"
+              value={s.region}
+              onPress={() => setShowRegion(true)}
+            />
+            <SettingRow
+              icon={<IconCircle color="bg-orange-500/20"><svg className="w-5 h-5 text-orange-400" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" d="M14.615 1.595a.75.75 0 01.359.852L12.982 9.75h7.268a.75.75 0 01.548 1.262l-10.5 11.25a.75.75 0 01-1.272-.71l1.992-7.302H3.818a.75.75 0 01-.548-1.262l10.5-11.25a.75.75 0 01.845-.143z" clipRule="evenodd"/></svg></IconCircle>}
+              label="Група відключень"
+              value={s.outageGroup ? `Група ${s.outageGroup}` : 'Не обрано'}
+              onPress={() => setShowGroup(true)}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ── СПОВІЩЕННЯ ── */}
+      <section>
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8E8E93] px-1 mb-2">Сповіщення</p>
+        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
+          <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
+            {[
+              {
+                key: 'notifyAlarm' as const,
+                label: 'Повітряна тривога',
+                desc: 'Критичний звуковий сигнал',
+                icon: <IconCircle color="bg-red-500/20"><svg className="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg></IconCircle>,
+              },
+              {
+                key: 'notifyCurfew' as const,
+                label: 'Комендантська година',
+                desc: 'Нагадування за 30 хвилин',
+                icon: <IconCircle color="bg-indigo-500/20"><svg className="w-5 h-5 text-indigo-400" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z" clipRule="evenodd"/></svg></IconCircle>,
+              },
+              {
+                key: 'notifyOutage' as const,
+                label: 'Графік відключень',
+                desc: 'Нагадування перед відключенням',
+                icon: <IconCircle color="bg-orange-500/20"><svg className="w-5 h-5 text-orange-400" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" d="M14.615 1.595a.75.75 0 01.359.852L12.982 9.75h7.268a.75.75 0 01.548 1.262l-10.5 11.25a.75.75 0 01-1.272-.71l1.992-7.302H3.818a.75.75 0 01-.548-1.262l10.5-11.25a.75.75 0 01.845-.143z" clipRule="evenodd"/></svg></IconCircle>,
+              },
+            ].map(({ key, label, desc, icon }) => (
+              <div key={key} className="flex items-center gap-3 px-4 py-3.5">
+                {icon}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-white">{label}</p>
+                  <p className="text-xs text-[#636366] mt-0.5">{desc}</p>
+                </div>
+                <Toggle on={s[key] as boolean} onToggle={() => update(key, !s[key])} />
+              </div>
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* My region */}
-      <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-        <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
-          <div className="px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#8E8E93] mb-3">Мій регіон</p>
-            <select
-              value={s.region}
-              onChange={(e) => update('region', e.target.value)}
-              className="w-full bg-[#2C2C2E] text-white text-sm rounded-xl px-4 py-3 border border-[#3A3A3C] appearance-none"
-            >
-              {OBLASTS.map((o) => <option key={o}>{o}</option>)}
-            </select>
+      {/* ── ПРО ЗАСТОСУНОК ── */}
+      <section>
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8E8E93] px-1 mb-2">Про застосунок</p>
+        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
+          <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
+            <SettingRow
+              chevron={false}
+              icon={<IconCircle color="bg-blue-500/20"><svg className="w-5 h-5 text-blue-400" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm8.706-1.442c1.146-.573 2.437.463 2.126 1.706l-.709 2.836.042-.02a.75.75 0 01.67 1.34l-.04.022c-1.147.573-2.438-.463-2.127-1.706l.71-2.836-.042.02a.75.75 0 11-.671-1.34l.041-.022zM12 9a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd"/></svg></IconCircle>}
+              label="Версія"
+              value="1.0.0"
+            />
+            <SettingRow
+              icon={<IconCircle color="bg-[#3A3A3C]"><svg className="w-5 h-5 text-[#8E8E93]" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></IconCircle>}
+              label="Змінити регіон"
+              onPress={() => setShowRegion(true)}
+            />
+            <SettingRow
+              chevron={false}
+              icon={<IconCircle color="bg-green-500/20"><svg className="w-5 h-5 text-green-400" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08z" clipRule="evenodd"/></svg></IconCircle>}
+              label="Області"
+              value="Слава Україні"
+            />
           </div>
-          <div className="px-4 py-3">
-            <p className="text-xs text-[#8E8E93] mb-2">Група відключень</p>
-            <div className="grid grid-cols-6 gap-1.5">
+        </div>
+      </section>
+
+      {/* ── ДЖЕРЕЛА ДАНИХ ── */}
+      <p className="text-xs text-[#636366] px-1 pb-2">
+        Дані про тривоги надаються alerts.in.ua. Погода — Open-Meteo.
+      </p>
+
+      {/* ── MODAL: Регіон ── */}
+      {showRegion && (
+        <Modal title="Оберіть область" onClose={() => setShowRegion(false)}>
+          {OBLASTS.map((o) => (
+            <button
+              key={o}
+              onClick={() => { update('region', o); setShowRegion(false); }}
+              className="flex items-center justify-between w-full px-5 py-3.5 border-b border-white/5 last:border-0"
+            >
+              <span className={`text-base ${s.region === o ? 'text-blue-400 font-semibold' : 'text-white'}`}>
+                {o}ська область
+              </span>
+              {s.region === o && (
+                <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              )}
+            </button>
+          ))}
+        </Modal>
+      )}
+
+      {/* ── MODAL: Група відключень ── */}
+      {showGroup && (
+        <Modal title="Група відключень" onClose={() => setShowGroup(false)}>
+          <div className="px-5 pt-2">
+            <p className="text-xs text-[#8E8E93] mb-4">Виберіть вашу групу відключень</p>
+            <div className="grid grid-cols-3 gap-2 mb-4">
               {CITY_GROUPS.map((g) => (
                 <button
                   key={g}
-                  onClick={() => update('outageGroup', s.outageGroup === g ? '' : g)}
-                  className={`py-1.5 rounded-lg text-xs font-semibold transition-colors ${s.outageGroup === g ? 'bg-blue-500 text-white' : 'bg-[#2C2C2E] text-[#8E8E93]'}`}
+                  onClick={() => { update('outageGroup', g); setShowGroup(false); }}
+                  className={`py-3 rounded-2xl text-sm font-semibold transition-colors ${s.outageGroup === g ? 'bg-blue-500 text-white' : 'bg-[#2C2C2E] text-[#8E8E93]'}`}
                 >
                   {g}
                 </button>
               ))}
             </div>
+            <a
+              href="https://yasno.ua/graph-vidklyuchen"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-center text-sm text-blue-400 py-2"
+            >
+              Дізнатись свою групу →
+            </a>
           </div>
-        </div>
-      </div>
-
-      {/* Notifications */}
-      <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-        <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
-          <div className="px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#8E8E93] mb-1">Сповіщення</p>
-          </div>
-          {[
-            { key: 'notifyAlarm' as const, label: 'Повітряна тривога', desc: 'Push при початку та кінці тривоги' },
-            { key: 'notifyCurfew' as const, label: 'Комендантська година', desc: 'Нагадування о 22:00' },
-            { key: 'notifyOutage' as const, label: 'Графік відключень', desc: 'За 30 хв до відключення' },
-          ].map(({ key, label, desc }) => (
-            <div key={key} className="flex items-center justify-between px-4 py-3">
-              <div>
-                <p className="text-sm text-white">{label}</p>
-                <p className="text-xs text-[#636366] mt-0.5">{desc}</p>
-              </div>
-              <Toggle on={s[key] as boolean} onToggle={() => update(key, !s[key])} />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* About */}
-      <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-        <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
-          <div className="flex items-center justify-between px-4 py-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
-                <svg className="w-4 h-4 text-blue-400" fill="currentColor" viewBox="0 0 24 24">
-                  <path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm8.706-1.442c1.146-.573 2.437.463 2.126 1.706l-.709 2.836.042-.02a.75.75 0 01.67 1.34l-.04.022c-1.147.573-2.438-.463-2.127-1.706l.71-2.836-.042.02a.75.75 0 11-.671-1.34l.041-.022zM12 9a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd" />
-                </svg>
-              </div>
-              <span className="text-sm text-white">Версія</span>
-            </div>
-            <span className="text-sm text-[#8E8E93]">1.0.0</span>
-          </div>
-          <div className="flex items-center justify-between px-4 py-3">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
-                <svg className="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 24 24">
-                  <path fillRule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08z" clipRule="evenodd" />
-                </svg>
-              </div>
-              <div>
-                <p className="text-sm text-white">Області</p>
-                <p className="text-xs text-[#636366]">Слава Україні</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Data sources */}
-      <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-        <div className="rounded-[20px] bg-[#141414] px-4 py-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#8E8E93] mb-3">Джерела даних</p>
-          <div className="space-y-2">
-            {[
-              { name: 'alerts.in.ua', desc: 'Повітряні тривоги' },
-              { name: 'Open-Meteo', desc: 'Погода' },
-              { name: 'Yasno (ДТЕК КЕМ)', desc: 'Графік відключень Київ' },
-            ].map((s) => (
-              <div key={s.name} className="flex items-center justify-between">
-                <span className="text-sm text-white">{s.name}</span>
-                <span className="text-xs text-[#636366]">{s.desc}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+        </Modal>
+      )}
     </div>
   );
 }
