@@ -30,6 +30,7 @@ import { UKRAINE_OBLASTS } from '@/constants/ukraine-map';
 import { WeatherWidget } from '@/components/WeatherWidget';
 import { CurfewBanner } from '@/components/CurfewBanner';
 import { WelcomeSheet } from '@/components/WelcomeSheet';
+import { usePulse } from '@/hooks/usePulse';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -67,22 +68,6 @@ function getOblastLabel(watchedOblasts: string[]): string {
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 
-function usePulse(active: boolean) {
-  const opacity = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!active) { opacity.setValue(1); return; }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.3, duration: 900, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1,   duration: 900, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [active]);
-  return opacity;
-}
-
 function useAlarmDuration(startedAt: string | null | undefined, isActive: boolean): string {
   const format = useCallback((s: string) => {
     const diff = Math.floor((Date.now() - new Date(s).getTime()) / 1000);
@@ -106,7 +91,7 @@ function AlarmCard({ status, loading, oblastLabel, C }: {
   status: RegionStatus | null; loading: boolean; oblastLabel: string; C: ThemeColors;
 }) {
   const isActive    = status?.is_active ?? false;
-  const pulseOpacity = usePulse(isActive);
+  const pulseOpacity = usePulse(isActive, 900);
   const duration    = useAlarmDuration(status?.started_at, isActive);
   const { scale, onPressIn, onPressOut } = useSpringPress(0.98);
   const isDark = C.bg === '#0A0A0A';

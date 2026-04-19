@@ -90,6 +90,33 @@ export const useAppStore = create<AppState>()(
     {
       name: 'oblasti-prefs-v1',
       storage: createJSONStorage(() => AsyncStorage),
+      version: 1,
+      migrate: (persistedState: unknown, version: number) => {
+        const s = (persistedState ?? {}) as Record<string, unknown>;
+        if (version < 1) {
+          // v0 → v1: onboarded, outageSource, outageOblastId, watchedOblasts may be missing
+          const prefs = (s.prefs as Record<string, unknown>) ?? {};
+          return {
+            ...s,
+            prefs: {
+              district: '',
+              outageGroup: '',
+              address: '',
+              notifyAlarm: true,
+              notifyCurfew: true,
+              notifyOutage: true,
+              fcmToken: null,
+              theme: 'light',
+              outageSource: 'oblast',
+              outageOblastId: 'kyiv_oblast',
+              watchedOblasts: [],
+              onboarded: false,
+              ...prefs,
+            },
+          };
+        }
+        return s;
+      },
       partialize: (state) => ({ prefs: state.prefs, alarmHistory: state.alarmHistory }),
     }
   )

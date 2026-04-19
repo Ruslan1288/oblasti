@@ -28,24 +28,7 @@ import { Typography } from '@/constants/typography';
 import { Space, Radius, Shadow } from '@/constants/spacing';
 import { BlurView } from 'expo-blur';
 import { useShimmer } from '@/hooks/useShimmer';
-
-// ── Pulse hook ────────────────────────────────────────────────────────────────
-
-function usePulse(active: boolean) {
-  const opacity = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!active) { opacity.setValue(1); return; }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1,   duration: 800, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [active]);
-  return opacity;
-}
+import { usePulse } from '@/hooks/usePulse';
 
 // ── Notifications Sheet ───────────────────────────────────────────────────────
 

@@ -30,6 +30,7 @@ import { useAppStore } from '@/lib/store';
 import { Typography } from '@/constants/typography';
 import { Space, Radius, Shadow } from '@/constants/spacing';
 import { OBLAST_GROUPS, CITY_GROUPS } from '@/constants/outage-groups';
+import { usePulse } from '@/hooks/usePulse';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -51,21 +52,6 @@ function useCountdownTick(target: Date | null) {
   return str;
 }
 
-function usePulse(active: boolean) {
-  const opacity = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!active) { opacity.setValue(1); return; }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1,   duration: 800, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [active]);
-  return opacity;
-}
 
 // ─── Hour Grid ────────────────────────────────────────────────────────────────
 
