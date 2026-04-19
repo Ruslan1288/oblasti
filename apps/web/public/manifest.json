@@ -1,0 +1,37 @@
+{
+  "name": "Області — Україна Цифрова",
+  "short_name": "Області",
+  "description": "Повітряні тривоги та графіки відключення світла по Україні",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0A0A0A",
+  "theme_color": "#0A0A0A",
+  "orientation": "portrait-primary",
+  "lang": "uk",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Тривоги",
+      "url": "/",
+      "description": "Поточні повітряні тривоги"
+    },
+    {
+      "name": "Графік світла",
+      "url": "/outage",
+      "description": "Графік відключення електроенергії"
+    }
+  ]
+}
