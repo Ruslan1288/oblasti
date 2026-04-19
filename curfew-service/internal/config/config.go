@@ -1,6 +1,10 @@
 package config
 
-import "github.com/kelseyhightower/envconfig"
+import (
+	"os"
+
+	"github.com/kelseyhightower/envconfig"
+)
 
 type Config struct {
 	DatabaseURL             string `envconfig:"DATABASE_URL" required:"true"`
@@ -13,5 +17,11 @@ type Config struct {
 
 func Load() (*Config, error) {
 	var cfg Config
-	return &cfg, envconfig.Process("", &cfg)
+	if err := envconfig.Process("", &cfg); err != nil {
+		return nil, err
+	}
+	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_PORT") == "" {
+		cfg.HTTPPort = port
+	}
+	return &cfg, nil
 }

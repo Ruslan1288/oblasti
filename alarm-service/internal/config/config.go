@@ -1,11 +1,11 @@
 package config
 
 import (
+	"os"
 	"time"
 
 	"github.com/kelseyhightower/envconfig"
 )
-
 
 type Config struct {
 	AlertsAPIBaseURL        string        `envconfig:"ALERTS_API_BASE_URL" default:"https://api.alerts.in.ua"`
@@ -21,5 +21,12 @@ type Config struct {
 
 func Load() (*Config, error) {
 	var cfg Config
-	return &cfg, envconfig.Process("", &cfg)
+	if err := envconfig.Process("", &cfg); err != nil {
+		return nil, err
+	}
+	// Railway injects PORT — use it if HTTP_PORT not explicitly set
+	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_PORT") == "" {
+		cfg.HTTPPort = port
+	}
+	return &cfg, nil
 }

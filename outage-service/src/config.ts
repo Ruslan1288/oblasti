@@ -14,6 +14,10 @@ const schema = z.object({
 export type Config = z.infer<typeof schema>;
 
 export function loadConfig(): Config {
+  // Railway injects PORT — use it if HTTP_PORT not set
+  if (process.env.PORT && !process.env.HTTP_PORT) {
+    process.env.HTTP_PORT = process.env.PORT;
+  }
   const result = schema.safeParse(process.env);
   if (!result.success) {
     throw new Error('Invalid config: ' + JSON.stringify(result.error.flatten().fieldErrors));
