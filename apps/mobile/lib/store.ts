@@ -59,30 +59,20 @@ export const useAppStore = create<AppState>()(
         watchedOblasts: [], // empty = all
         onboarded: false,
       },
-      setDistrict: (district) =>
-        set((s) => ({ prefs: { ...s.prefs, district } })),
-      setOutageGroup: (outageGroup) =>
-        set((s) => ({ prefs: { ...s.prefs, outageGroup } })),
-      setAddress: (address) =>
-        set((s) => ({ prefs: { ...s.prefs, address } })),
-      setNotifyAlarm: (notifyAlarm) =>
-        set((s) => ({ prefs: { ...s.prefs, notifyAlarm } })),
-      setNotifyCurfew: (notifyCurfew) =>
-        set((s) => ({ prefs: { ...s.prefs, notifyCurfew } })),
-      setNotifyOutage: (notifyOutage) =>
-        set((s) => ({ prefs: { ...s.prefs, notifyOutage } })),
-      setFcmToken: (fcmToken) =>
-        set((s) => ({ prefs: { ...s.prefs, fcmToken } })),
-      setTheme: (theme) =>
-        set((s) => ({ prefs: { ...s.prefs, theme } })),
-      setOutageSource: (outageSource) =>
-        set((s) => ({ prefs: { ...s.prefs, outageSource } })),
+      setDistrict: (district) => set((s) => ({ prefs: { ...s.prefs, district } })),
+      setOutageGroup: (outageGroup) => set((s) => ({ prefs: { ...s.prefs, outageGroup } })),
+      setAddress: (address) => set((s) => ({ prefs: { ...s.prefs, address } })),
+      setNotifyAlarm: (notifyAlarm) => set((s) => ({ prefs: { ...s.prefs, notifyAlarm } })),
+      setNotifyCurfew: (notifyCurfew) => set((s) => ({ prefs: { ...s.prefs, notifyCurfew } })),
+      setNotifyOutage: (notifyOutage) => set((s) => ({ prefs: { ...s.prefs, notifyOutage } })),
+      setFcmToken: (fcmToken) => set((s) => ({ prefs: { ...s.prefs, fcmToken } })),
+      setTheme: (theme) => set((s) => ({ prefs: { ...s.prefs, theme } })),
+      setOutageSource: (outageSource) => set((s) => ({ prefs: { ...s.prefs, outageSource } })),
       setOutageOblastId: (outageOblastId) =>
         set((s) => ({ prefs: { ...s.prefs, outageOblastId } })),
       setWatchedOblasts: (watchedOblasts) =>
         set((s) => ({ prefs: { ...s.prefs, watchedOblasts } })),
-      setOnboarded: (onboarded) =>
-        set((s) => ({ prefs: { ...s.prefs, onboarded } })),
+      setOnboarded: (onboarded) => set((s) => ({ prefs: { ...s.prefs, onboarded } })),
       alarmHistory: [],
       pushAlarmHistory: (entry) =>
         set((s) => ({ alarmHistory: [entry, ...s.alarmHistory].slice(0, 50) })),
@@ -118,8 +108,8 @@ export const useAppStore = create<AppState>()(
         return s;
       },
       partialize: (state) => ({ prefs: state.prefs, alarmHistory: state.alarmHistory }),
-    }
-  )
+    },
+  ),
 );
 
 // 7 районів Київської області (адміністративна реформа 2020 р.)

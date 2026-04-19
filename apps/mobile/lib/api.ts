@@ -68,7 +68,7 @@ async function fetchWithTimeout(
 
 async function get<T>(url: string): Promise<T> {
   const res = await fetchWithTimeout(url, {
-    headers: { 'Accept': 'application/json' },
+    headers: { Accept: 'application/json' },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
   return res.json() as Promise<T>;
@@ -76,8 +76,7 @@ async function get<T>(url: string): Promise<T> {
 
 // ── API calls ───────────────────────────────────────────────────────────
 
-export const fetchAlarms = (): Promise<RegionStatus[]> =>
-  get<RegionStatus[]>(ENDPOINTS.alarms);
+export const fetchAlarms = (): Promise<RegionStatus[]> => get<RegionStatus[]>(ENDPOINTS.alarms);
 
 export const fetchDistricts = (): Promise<DistrictStatus[]> =>
   get<DistrictStatus[]>(ENDPOINTS.alarmsDistricts);
@@ -91,10 +90,10 @@ export const fetchAlarmHistory = (): Promise<AlarmHistoryEntry[]> =>
   get<AlarmHistoryEntry[]>(ENDPOINTS.alarmsHistory);
 
 export interface AlarmEvent {
-  id:          number;
-  oblast_uid:  string;
+  id: number;
+  oblast_uid: string;
   oblast_name: string;
-  event_type:  'alarm' | 'allclear';
+  event_type: 'alarm' | 'allclear';
   occurred_at: string;
 }
 
@@ -136,7 +135,7 @@ function slotsToWindows(slots: Record<string, number>): OutageWindow[] {
 export async function fetchOutageOblast(group: string, date: string): Promise<DaySchedule> {
   const raw = await fetchWithTimeout(SVITLO_PROXY_URL, { headers: { Accept: 'application/json' } });
   if (!raw.ok) throw new Error(`Svitlo-proxy HTTP ${raw.status}`);
-  const data = await raw.json() as Partial<SvitloProxyData>;
+  const data = (await raw.json()) as Partial<SvitloProxyData>;
   if (!Array.isArray(data?.regions)) throw new Error('Svitlo-proxy: unexpected response structure');
   const oblast = data.regions.find((r) => r.cpu === 'kiivska-oblast');
   if (!oblast) throw new Error('kiivska-oblast not found');
@@ -151,9 +150,19 @@ export async function fetchOutageOblast(group: string, date: string): Promise<Da
 
 const YASNO_BASE = 'https://app.yasno.ua/api/blackout-service/public/shutdowns';
 
-interface YasnoSlot { start: number; end: number; type: 'Definite' | 'NotPlanned' | 'Possible'; }
-interface YasnoDay { slots: YasnoSlot[]; date: string; }
-interface YasnoGroup { today: YasnoDay; tomorrow: YasnoDay; }
+interface YasnoSlot {
+  start: number;
+  end: number;
+  type: 'Definite' | 'NotPlanned' | 'Possible';
+}
+interface YasnoDay {
+  slots: YasnoSlot[];
+  date: string;
+}
+interface YasnoGroup {
+  today: YasnoDay;
+  tomorrow: YasnoDay;
+}
 
 function minsToTime(m: number): string {
   const h = Math.floor(m / 60) % 24;
@@ -163,11 +172,13 @@ function minsToTime(m: number): string {
 
 export async function fetchOutageCity(group: string, date: string): Promise<DaySchedule> {
   const data = await get<Record<string, YasnoGroup>>(
-    `${YASNO_BASE}/regions/25/dsos/902/planned-outages`
+    `${YASNO_BASE}/regions/25/dsos/902/planned-outages`,
   );
-  if (typeof data !== 'object' || data === null) throw new Error('Yasno: unexpected response structure');
+  if (typeof data !== 'object' || data === null)
+    throw new Error('Yasno: unexpected response structure');
   const grp = data[group];
-  if (!grp?.today?.slots || !grp?.tomorrow?.slots) throw new Error(`Yasno: group ${group} not found or malformed`);
+  if (!grp?.today?.slots || !grp?.tomorrow?.slots)
+    throw new Error(`Yasno: group ${group} not found or malformed`);
   const todayDate = grp.today.date.slice(0, 10);
   const day = todayDate === date ? grp.today : grp.tomorrow;
   const windows: OutageWindow[] = day.slots
@@ -193,8 +204,7 @@ export async function fetchOutageSmart(
   return fetchOutageOblast(group, date);
 }
 
-export const fetchCurfews = (): Promise<Curfew[]> =>
-  get<Curfew[]>(ENDPOINTS.curfews);
+export const fetchCurfews = (): Promise<Curfew[]> => get<Curfew[]>(ENDPOINTS.curfews);
 
 export const lookupGroupByAddress = async (
   street: string,

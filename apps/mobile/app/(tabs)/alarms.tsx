@@ -18,7 +18,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useLargeTitle } from '@/hooks/useLargeTitle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fetchAlarms, fetchDistricts, fetchAlarmHistory, type RegionStatus, type DistrictStatus } from '@/lib/api';
+import {
+  fetchAlarms,
+  fetchDistricts,
+  fetchAlarmHistory,
+  type RegionStatus,
+  type DistrictStatus,
+} from '@/lib/api';
 import { useAppStore } from '@/lib/store';
 import { UkraineAlarmMap } from '@/components/UkraineAlarmMap';
 import { UKRAINE_OBLASTS } from '@/constants/ukraine-map';
@@ -36,13 +42,14 @@ import { QueryError } from '@/components/QueryError';
 
 function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const C = useTheme();
-  const { prefs, setNotifyAlarm, setNotifyCurfew, setNotifyOutage, setWatchedOblasts } = useAppStore();
+  const { prefs, setNotifyAlarm, setNotifyCurfew, setNotifyOutage, setWatchedOblasts } =
+    useAppStore();
 
   const ALL_IDS = UKRAINE_OBLASTS.map((o) => o.id);
   const NONE = '__none__';
   const isNone = prefs.watchedOblasts.length === 1 && prefs.watchedOblasts[0] === NONE;
   const allSelected = prefs.watchedOblasts.length === 0;
-  const watched = isNone ? [] : (allSelected ? ALL_IDS : prefs.watchedOblasts);
+  const watched = isNone ? [] : allSelected ? ALL_IDS : prefs.watchedOblasts;
 
   const save = (next: string[]) => {
     const noRegions = next.length === 1 && next[0] === NONE;
@@ -55,7 +62,7 @@ function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: (
   };
 
   const toggleOblast = (id: string) => {
-    const current = isNone ? [] : (allSelected ? ALL_IDS : [...prefs.watchedOblasts]);
+    const current = isNone ? [] : allSelected ? ALL_IDS : [...prefs.watchedOblasts];
     const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
     save(next.length === ALL_IDS.length ? [] : next);
   };
@@ -63,13 +70,42 @@ function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: (
   const toggleAll = () => save(allSelected ? [NONE] : []);
 
   const rows = [
-    { icon: 'warning-outline' as const,    label: 'Повітряна тривога',    sub: 'Критичний звуковий сигнал',      color: C.danger,        bg: C.dangerDim,          val: prefs.notifyAlarm,  fn: setNotifyAlarm },
-    { icon: 'moon-outline' as const,       label: 'Комендантська година', sub: 'Нагадування за 30 хвилин',       color: C.textSecondary, bg: C.separator + '80',   val: prefs.notifyCurfew, fn: setNotifyCurfew },
-    { icon: 'flash-outline' as const,      label: 'Графік відключень',    sub: 'Нагадування перед відключенням', color: C.warning,       bg: C.warningDim ?? C.separator + '80', val: prefs.notifyOutage, fn: setNotifyOutage },
+    {
+      icon: 'warning-outline' as const,
+      label: 'Повітряна тривога',
+      sub: 'Критичний звуковий сигнал',
+      color: C.danger,
+      bg: C.dangerDim,
+      val: prefs.notifyAlarm,
+      fn: setNotifyAlarm,
+    },
+    {
+      icon: 'moon-outline' as const,
+      label: 'Комендантська година',
+      sub: 'Нагадування за 30 хвилин',
+      color: C.textSecondary,
+      bg: C.separator + '80',
+      val: prefs.notifyCurfew,
+      fn: setNotifyCurfew,
+    },
+    {
+      icon: 'flash-outline' as const,
+      label: 'Графік відключень',
+      sub: 'Нагадування перед відключенням',
+      color: C.warning,
+      bg: C.warningDim ?? C.separator + '80',
+      val: prefs.notifyOutage,
+      fn: setNotifyOutage,
+    },
   ];
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
       <SafeAreaView style={[ns.sheet, { backgroundColor: C.bg }]}>
         {/* Sheet handle */}
         <View style={ns.handleWrap}>
@@ -102,9 +138,13 @@ function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: (
                       <Text style={[Typography.body, { color: C.textPrimary }]}>{r.label}</Text>
                       <Text style={[Typography.labelSm, { color: C.textMuted }]}>{r.sub}</Text>
                     </View>
-                    <Switch value={r.val} onValueChange={r.fn}
+                    <Switch
+                      value={r.val}
+                      onValueChange={r.fn}
                       trackColor={{ false: C.surfaceBorder, true: C.blue }}
-                      thumbColor="#fff" ios_backgroundColor={C.surfaceBorder} />
+                      thumbColor="#fff"
+                      ios_backgroundColor={C.surfaceBorder}
+                    />
                   </View>
                 </View>
               ))}
@@ -117,7 +157,15 @@ function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: (
             <View style={[ns.core, { backgroundColor: C.surface }]}>
               <TouchableOpacity style={ns.row} onPress={toggleAll} activeOpacity={0.7}>
                 <View style={ns.rowContent}>
-                  <Text style={[Typography.body, { color: allSelected ? C.blue : C.textPrimary, fontWeight: allSelected ? '600' : '400' }]}>
+                  <Text
+                    style={[
+                      Typography.body,
+                      {
+                        color: allSelected ? C.blue : C.textPrimary,
+                        fontWeight: allSelected ? '600' : '400',
+                      },
+                    ]}
+                  >
                     Всі регіони
                   </Text>
                 </View>
@@ -128,9 +176,21 @@ function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: (
                 return (
                   <View key={oblast.id}>
                     <View style={[ns.sep, { backgroundColor: C.separator }]} />
-                    <TouchableOpacity style={ns.row} onPress={() => toggleOblast(oblast.id)} activeOpacity={0.7}>
+                    <TouchableOpacity
+                      style={ns.row}
+                      onPress={() => toggleOblast(oblast.id)}
+                      activeOpacity={0.7}
+                    >
                       <View style={ns.rowContent}>
-                        <Text style={[Typography.body, { color: checked ? C.blue : C.textPrimary, fontWeight: checked ? '600' : '400' }]}>
+                        <Text
+                          style={[
+                            Typography.body,
+                            {
+                              color: checked ? C.blue : C.textPrimary,
+                              fontWeight: checked ? '600' : '400',
+                            },
+                          ]}
+                        >
                           {oblast.nameUk}
                         </Text>
                       </View>
@@ -149,28 +209,75 @@ function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: (
 }
 
 const ns = StyleSheet.create({
-  sheet:        { flex: 1 },
-  handleWrap:   { alignItems: 'center', paddingTop: Space.sm },
-  handle:       { width: 36, height: 4, borderRadius: 2 },
-  header:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Space.xl, paddingVertical: Space.lg, borderBottomWidth: StyleSheet.hairlineWidth },
-  closeBtn:     { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  content:      { padding: Space.lg },
-  sectionTitle: { ...Typography.labelSm, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: Space.xl, marginBottom: Space.sm, marginLeft: Space.xs },
-  shell:        { borderRadius: Radius.xl, padding: 4, borderWidth: StyleSheet.hairlineWidth, marginBottom: 0 },
-  core:         { borderRadius: 17, overflow: 'hidden' },
-  row:          { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Space.lg, paddingVertical: Space.md + 2, gap: Space.md, minHeight: 56 },
-  iconWrap:     { width: 30, height: 30, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  rowContent:   { flex: 1 },
-  sep:          { height: StyleSheet.hairlineWidth, marginLeft: Space.lg },
+  sheet: { flex: 1 },
+  handleWrap: { alignItems: 'center', paddingTop: Space.sm },
+  handle: { width: 36, height: 4, borderRadius: 2 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Space.xl,
+    paddingVertical: Space.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  closeBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: { padding: Space.lg },
+  sectionTitle: {
+    ...Typography.labelSm,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    marginTop: Space.xl,
+    marginBottom: Space.sm,
+    marginLeft: Space.xs,
+  },
+  shell: {
+    borderRadius: Radius.xl,
+    padding: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 0,
+  },
+  core: { borderRadius: 17, overflow: 'hidden' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Space.lg,
+    paddingVertical: Space.md + 2,
+    gap: Space.md,
+    minHeight: 56,
+  },
+  iconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowContent: { flex: 1 },
+  sep: { height: StyleSheet.hairlineWidth, marginLeft: Space.lg },
 });
 
 // ── Mock data ─────────────────────────────────────────────────────────────────
 
 // Fallback — показується ТІЛЬКИ коли API недоступний (мережева помилка)
-const FALLBACK_ALARM_NAMES = ['Дніпропетровська область', 'Донецька область', 'Запорізька область', 'Луганська область', 'Сумська область', 'Харківська область', 'Чернігівська область'];
+const FALLBACK_ALARM_NAMES = [
+  'Дніпропетровська область',
+  'Донецька область',
+  'Запорізька область',
+  'Луганська область',
+  'Сумська область',
+  'Харківська область',
+  'Чернігівська область',
+];
 const FALLBACK_ALARMS: RegionStatus[] = FALLBACK_ALARM_NAMES.map((name) => ({
   oblast_uid: name.toLowerCase().replace(/\s+/g, '_'),
-  oblast_name: name, alert_type: 'AIR' as const,
+  oblast_name: name,
+  alert_type: 'AIR' as const,
   started_at: new Date(Date.now() - 25 * 60000).toISOString(),
   is_active: true,
 }));
@@ -179,41 +286,70 @@ function fmtTime(iso: string) {
   return new Date(iso).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
 }
 function fmtDateTime(d: Date) {
-  return d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) + ' о ' +
-    d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  return (
+    d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) +
+    ' о ' +
+    d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
+  );
 }
 
 // ── Oblast popup ──────────────────────────────────────────────────────────────
 
-function OblastPopup({ oblastName, districts, onClose }: { oblastName: string; districts: DistrictStatus[]; onClose: () => void }) {
+function OblastPopup({
+  oblastName,
+  districts,
+  onClose,
+}: {
+  oblastName: string;
+  districts: DistrictStatus[];
+  onClose: () => void;
+}) {
   const C = useTheme();
   const isDark = useIsDark();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={p.overlay} activeOpacity={1} onPress={onClose}>
         <BlurView tint={isDark ? 'dark' : 'light'} intensity={40} style={StyleSheet.absoluteFill} />
-        <TouchableOpacity activeOpacity={1} style={[p.shell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}>
+        <TouchableOpacity
+          activeOpacity={1}
+          style={[p.shell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }]}
+        >
           <View style={[p.core, { backgroundColor: C.surface }]}>
             <View style={p.cardHeader}>
               <Text style={[Typography.h3, { color: C.textPrimary, flex: 1 }]}>{oblastName}</Text>
-              <TouchableOpacity onPress={onClose} style={[p.closeBtn, { backgroundColor: C.surfaceBorder + '80' }]}>
+              <TouchableOpacity
+                onPress={onClose}
+                style={[p.closeBtn, { backgroundColor: C.surfaceBorder + '80' }]}
+              >
                 <Ionicons name="close" size={16} color={C.textSecondary} />
               </TouchableOpacity>
             </View>
             {districts.length === 0 ? (
-              <View style={[p.badge, { backgroundColor: C.dangerDim, borderColor: C.dangerBorder }]}>
+              <View
+                style={[p.badge, { backgroundColor: C.dangerDim, borderColor: C.dangerBorder }]}
+              >
                 <View style={[p.dot, { backgroundColor: C.danger }]} />
                 <Text style={[Typography.label, { color: C.danger }]}>Тривога по всій області</Text>
               </View>
             ) : (
               <>
-                <Text style={[Typography.labelSm, { color: C.textSecondary, marginBottom: Space.sm }]}>Тривога в районах:</Text>
+                <Text
+                  style={[Typography.labelSm, { color: C.textSecondary, marginBottom: Space.sm }]}
+                >
+                  Тривога в районах:
+                </Text>
                 {districts.map((d) => (
                   <View key={d.district_uid} style={p.districtItem}>
                     <View style={[p.dot, { backgroundColor: C.danger }]} />
                     <View>
-                      <Text style={[Typography.label, { color: C.textPrimary }]}>{d.district_name}</Text>
-                      {d.raion_name ? <Text style={[Typography.labelSm, { color: C.textSecondary }]}>{d.raion_name}</Text> : null}
+                      <Text style={[Typography.label, { color: C.textPrimary }]}>
+                        {d.district_name}
+                      </Text>
+                      {d.raion_name ? (
+                        <Text style={[Typography.labelSm, { color: C.textSecondary }]}>
+                          {d.raion_name}
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
                 ))}
@@ -236,14 +372,26 @@ export default function AlarmsScreen() {
   const { prefs } = useAppStore();
   const [popup, setPopup] = useState<{ name: string; districts: DistrictStatus[] } | null>(null);
 
-  const { data: rawAlarms, isLoading, isError: alarmsError, refetch, isRefetching } = useQuery({
-    queryKey: ['alarms'], queryFn: fetchAlarms, refetchInterval: 15_000,
+  const {
+    data: rawAlarms,
+    isLoading,
+    isError: alarmsError,
+    refetch,
+    isRefetching,
+  } = useQuery({
+    queryKey: ['alarms'],
+    queryFn: fetchAlarms,
+    refetchInterval: 15_000,
   });
   const { data: districts = [] } = useQuery<DistrictStatus[]>({
-    queryKey: ['alarms-districts'], queryFn: fetchDistricts, refetchInterval: 15_000,
+    queryKey: ['alarms-districts'],
+    queryFn: fetchDistricts,
+    refetchInterval: 15_000,
   });
   const { data: apiHistory = [] } = useQuery({
-    queryKey: ['alarms-history'], queryFn: fetchAlarmHistory, refetchInterval: 30_000,
+    queryKey: ['alarms-history'],
+    queryFn: fetchAlarmHistory,
+    refetchInterval: 30_000,
   });
 
   const alarms = useMemo(() => {
@@ -253,7 +401,7 @@ export default function AlarmsScreen() {
   }, [rawAlarms]);
 
   const activeAlarms = alarms.filter((a) => a.is_active);
-  const activeCount  = activeAlarms.length;
+  const activeCount = activeAlarms.length;
   const pulseOpacity = usePulse(activeCount > 0);
   const isDark = useIsDark();
   const { top: safeTop } = useSafeAreaInsets();
@@ -261,7 +409,10 @@ export default function AlarmsScreen() {
   const { onScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();
   const shimmerOpacity = useShimmer();
 
-  const handleOblastPress = useCallback((name: string, d: DistrictStatus[]) => setPopup({ name, districts: d }), []);
+  const handleOblastPress = useCallback(
+    (name: string, d: DistrictStatus[]) => setPopup({ name, districts: d }),
+    [],
+  );
 
   return (
     <View style={[s.container, { backgroundColor: C.bg }]}>
@@ -274,39 +425,80 @@ export default function AlarmsScreen() {
         contentInsetAdjustmentBehavior="never"
         contentInset={{ top: 0, bottom: 0 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />
+        }
       >
-      {/* ── Large title header ── */}
-      <Animated.View style={[s.header, {
-        paddingTop: safeTop + 17,
-        opacity: largeTitleOpacity,
-        transform: [{ translateY: largeTitleTranslateY }],
-      }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={[s.eyebrowLabel, { color: C.textMuted }]}>ТРИВОГИ</Text>
-          <Text style={[s.headerTitle, { color: C.textPrimary }]}>Повітряна тривога</Text>
-        </View>
+        {/* ── Large title header ── */}
+        <Animated.View
+          style={[
+            s.header,
+            {
+              paddingTop: safeTop + 17,
+              opacity: largeTitleOpacity,
+              transform: [{ translateY: largeTitleTranslateY }],
+            },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[s.eyebrowLabel, { color: C.textMuted }]}>ТРИВОГИ</Text>
+            <Text style={[s.headerTitle, { color: C.textPrimary }]}>Повітряна тривога</Text>
+          </View>
 
-        {/* Active count badge */}
-        <View style={[s.badgeShell, { backgroundColor: activeCount > 0 ? C.dangerDim : C.safeDim, borderColor: activeCount > 0 ? C.dangerBorder : C.safe + '30' }]}>
-          <Animated.View style={[s.badgeDot, { backgroundColor: activeCount > 0 ? C.danger : C.safe, opacity: pulseOpacity }]} />
-          <Text style={[s.badgeText, { color: activeCount > 0 ? C.danger : C.safe }]}>
-            {activeCount > 0 ? `${activeCount} тривог` : 'Спокійно'}
-          </Text>
-        </View>
-      </Animated.View>
+          {/* Active count badge */}
+          <View
+            style={[
+              s.badgeShell,
+              {
+                backgroundColor: activeCount > 0 ? C.dangerDim : C.safeDim,
+                borderColor: activeCount > 0 ? C.dangerBorder : C.safe + '30',
+              },
+            ]}
+          >
+            <Animated.View
+              style={[
+                s.badgeDot,
+                { backgroundColor: activeCount > 0 ? C.danger : C.safe, opacity: pulseOpacity },
+              ]}
+            />
+            <Text style={[s.badgeText, { color: activeCount > 0 ? C.danger : C.safe }]}>
+              {activeCount > 0 ? `${activeCount} тривог` : 'Спокійно'}
+            </Text>
+          </View>
+        </Animated.View>
         {/* ── Error state ── */}
         {alarmsError && !rawAlarms && (
           <QueryError onRetry={refetch} message="Не вдалось завантажити тривоги" />
         )}
 
         {/* ── Map — Double-Bezel ── */}
-        <View style={[s.mapShell, { backgroundColor: C.surface, borderColor: C.surfaceBorder, ...Shadow.sm }]}>
+        <View
+          style={[
+            s.mapShell,
+            { backgroundColor: C.surface, borderColor: C.surfaceBorder, ...Shadow.sm },
+          ]}
+        >
           <View style={[s.mapCore, { backgroundColor: C.surface }]}>
-            {isLoading
-              ? <Animated.View style={[s.mapSkeleton, { height: mapWidth * 0.58, backgroundColor: C.surfaceBorder, opacity: shimmerOpacity }]} />
-              : <UkraineAlarmMap alarms={alarms} districts={districts} width={mapWidth} C={C} onOblastPress={handleOblastPress} />
-            }
+            {isLoading ? (
+              <Animated.View
+                style={[
+                  s.mapSkeleton,
+                  {
+                    height: mapWidth * 0.58,
+                    backgroundColor: C.surfaceBorder,
+                    opacity: shimmerOpacity,
+                  },
+                ]}
+              />
+            ) : (
+              <UkraineAlarmMap
+                alarms={alarms}
+                districts={districts}
+                width={mapWidth}
+                C={C}
+                onOblastPress={handleOblastPress}
+              />
+            )}
           </View>
         </View>
 
@@ -320,9 +512,11 @@ export default function AlarmsScreen() {
             <Ionicons name="notifications-outline" size={14} color={C.blue} />
           </View>
           <Text style={[s.notifyText, { color: C.blue }]}>
-            {prefs.watchedOblasts.length === 0 ? 'Сповіщення: всі регіони'
-              : prefs.watchedOblasts.length === 1 && prefs.watchedOblasts[0] === '__none__' ? 'Сповіщення вимкнено'
-              : `Сповіщення: ${prefs.watchedOblasts.length} регіони`}
+            {prefs.watchedOblasts.length === 0
+              ? 'Сповіщення: всі регіони'
+              : prefs.watchedOblasts.length === 1 && prefs.watchedOblasts[0] === '__none__'
+                ? 'Сповіщення вимкнено'
+                : `Сповіщення: ${prefs.watchedOblasts.length} регіони`}
           </Text>
           {/* Button-in-button trailing chevron */}
           <View style={[s.notifyChevron, { backgroundColor: C.blue + '18' }]}>
@@ -332,14 +526,31 @@ export default function AlarmsScreen() {
         <NotificationsSheet visible={notifySheet} onClose={() => setNotifySheet(false)} />
 
         {/* ── Status block — Double-Bezel ── */}
-        <View style={[s.statusShell, {
-          backgroundColor: C.surface,
-          borderColor: activeCount > 0 ? C.dangerBorder : C.surfaceBorder,
-        }]}>
-          <View style={[s.statusCore, { backgroundColor: activeCount > 0 ? C.dangerDim : C.safeDim }]}>
+        <View
+          style={[
+            s.statusShell,
+            {
+              backgroundColor: C.surface,
+              borderColor: activeCount > 0 ? C.dangerBorder : C.surfaceBorder,
+            },
+          ]}
+        >
+          <View
+            style={[s.statusCore, { backgroundColor: activeCount > 0 ? C.dangerDim : C.safeDim }]}
+          >
             {/* Eyebrow */}
-            <View style={[s.statusEyebrow, { backgroundColor: (activeCount > 0 ? C.danger : C.safe) + '18' }]}>
-              <Animated.View style={[s.eyebrowDot, { backgroundColor: activeCount > 0 ? C.danger : C.safe, opacity: pulseOpacity }]} />
+            <View
+              style={[
+                s.statusEyebrow,
+                { backgroundColor: (activeCount > 0 ? C.danger : C.safe) + '18' },
+              ]}
+            >
+              <Animated.View
+                style={[
+                  s.eyebrowDot,
+                  { backgroundColor: activeCount > 0 ? C.danger : C.safe, opacity: pulseOpacity },
+                ]}
+              />
               <Text style={[s.eyebrowText, { color: activeCount > 0 ? C.danger : C.safe }]}>
                 {activeCount > 0 ? 'АКТИВНА ТРИВОГА' : 'ЗАРАЗ СПОКІЙНО'}
               </Text>
@@ -350,7 +561,8 @@ export default function AlarmsScreen() {
             ) : (
               <>
                 <Text style={[s.statusMain, { color: C.danger }]}>
-                  {activeCount} {activeCount === 1 ? 'область' : activeCount < 5 ? 'області' : 'областей'}
+                  {activeCount}{' '}
+                  {activeCount === 1 ? 'область' : activeCount < 5 ? 'області' : 'областей'}
                 </Text>
                 <Text style={[s.statusSub, { color: C.textSecondary }]} numberOfLines={3}>
                   {activeAlarms.map((a) => a.oblast_name).join(' · ')}
@@ -373,7 +585,12 @@ export default function AlarmsScreen() {
               <View style={[s.sectionLine, { backgroundColor: C.separator }]} />
             </View>
 
-            <View style={[s.histShell, { backgroundColor: C.surface, borderColor: C.surfaceBorder, ...Shadow.sm }]}>
+            <View
+              style={[
+                s.histShell,
+                { backgroundColor: C.surface, borderColor: C.surfaceBorder, ...Shadow.sm },
+              ]}
+            >
               <View style={[s.histCore, { backgroundColor: C.surface }]}>
                 {apiHistory.map((entry, i) => {
                   const hasActive = entry.active_oblasts.length > 0;
@@ -381,7 +598,9 @@ export default function AlarmsScreen() {
                     <View key={i} style={s.histRow}>
                       {/* Timeline spine */}
                       <View style={s.histSpine}>
-                        <View style={[s.histDot, { backgroundColor: hasActive ? C.danger : C.safe }]} />
+                        <View
+                          style={[s.histDot, { backgroundColor: hasActive ? C.danger : C.safe }]}
+                        />
                         {i < apiHistory.length - 1 && (
                           <View style={[s.histLine, { backgroundColor: C.separator }]} />
                         )}
@@ -391,7 +610,12 @@ export default function AlarmsScreen() {
                         <Text style={[s.histTime, { color: C.textMuted }]}>
                           {fmtTime(entry.timestamp)}
                         </Text>
-                        <Text style={[s.histBody, { color: hasActive ? C.textPrimary : C.textSecondary }]}>
+                        <Text
+                          style={[
+                            s.histBody,
+                            { color: hasActive ? C.textPrimary : C.textSecondary },
+                          ]}
+                        >
                           {hasActive ? entry.active_oblasts.join(', ') : 'Тривогу скасовано'}
                         </Text>
                       </View>
@@ -405,7 +629,11 @@ export default function AlarmsScreen() {
       </Animated.ScrollView>
 
       {popup && (
-        <OblastPopup oblastName={popup.name} districts={popup.districts} onClose={() => setPopup(null)} />
+        <OblastPopup
+          oblastName={popup.name}
+          districts={popup.districts}
+          onClose={() => setPopup(null)}
+        />
       )}
     </View>
   );
@@ -526,7 +754,7 @@ const s = StyleSheet.create({
   eyebrowDot: { width: 6, height: 6, borderRadius: 3 },
   eyebrowText: { fontSize: 10, fontWeight: '700', letterSpacing: 1.0 },
   statusMain: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  statusSub:  { fontSize: 13, lineHeight: 20 },
+  statusSub: { fontSize: 13, lineHeight: 20 },
   statusUpdated: { fontSize: 11, marginTop: 4 },
 
   // Section divider with lines
@@ -555,15 +783,20 @@ const s = StyleSheet.create({
     minHeight: 52,
   },
   histSpine: { alignItems: 'center', width: 12, paddingTop: 6 },
-  histDot:   { width: 10, height: 10, borderRadius: 999 },
-  histLine:  { width: 2, flex: 1, marginTop: Space.xs, borderRadius: 1 },
+  histDot: { width: 10, height: 10, borderRadius: 999 },
+  histLine: { width: 2, flex: 1, marginTop: Space.xs, borderRadius: 1 },
   histContent: { flex: 1 },
   histTime: { fontSize: 11, fontWeight: '600', letterSpacing: 0.3, marginBottom: 3 },
   histBody: { fontSize: 14, lineHeight: 20 },
 });
 
 const p = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)', justifyContent: 'flex-end', overflow: 'hidden' },
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+  },
   shell: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
@@ -577,9 +810,27 @@ const p = StyleSheet.create({
     gap: Space.md,
     paddingBottom: 40,
   },
-  cardHeader:   { flexDirection: 'row', alignItems: 'center', marginBottom: Space.sm },
-  closeBtn:     { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  badge:        { flexDirection: 'row', alignItems: 'center', gap: Space.sm, padding: Space.md, borderRadius: Radius.md, borderWidth: StyleSheet.hairlineWidth },
-  districtItem: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md, paddingVertical: Space.xs },
-  dot:          { width: 8, height: 8, borderRadius: 4, marginTop: 4 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: Space.sm },
+  closeBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.sm,
+    padding: Space.md,
+    borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  districtItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Space.md,
+    paddingVertical: Space.xs,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 4 },
 });

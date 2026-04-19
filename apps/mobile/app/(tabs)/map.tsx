@@ -61,8 +61,16 @@ export default function MapScreen() {
           </Text>
         </View>
 
-        <View style={[s.statusShell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }, Shadow.sm]}>
-          <View style={[s.statusIcon, { backgroundColor: activeCount > 0 ? C.dangerDim : C.safeDim }]}>
+        <View
+          style={[
+            s.statusShell,
+            { backgroundColor: C.surface, borderColor: C.surfaceBorder },
+            Shadow.sm,
+          ]}
+        >
+          <View
+            style={[s.statusIcon, { backgroundColor: activeCount > 0 ? C.dangerDim : C.safeDim }]}
+          >
             <Ionicons
               name={activeCount > 0 ? 'warning' : 'shield-checkmark'}
               size={22}
@@ -82,7 +90,13 @@ export default function MapScreen() {
         {isError && !alarms ? (
           <QueryError onRetry={refetch} message="Не вдалось завантажити карту тривог" />
         ) : (
-          <View style={[s.mapShell, { backgroundColor: C.surface, borderColor: C.surfaceBorder }, Shadow.sm]}>
+          <View
+            style={[
+              s.mapShell,
+              { backgroundColor: C.surface, borderColor: C.surfaceBorder },
+              Shadow.sm,
+            ]}
+          >
             <View style={[s.mapCore, { backgroundColor: C.surfaceElevated }]}>
               {isLoading ? (
                 <View style={[s.mapSkeleton, { backgroundColor: C.surfaceBorder }]} />

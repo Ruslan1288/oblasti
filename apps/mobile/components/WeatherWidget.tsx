@@ -4,7 +4,12 @@ import { useShimmer } from '@/hooks/useShimmer';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
-import { formatUpdatedAt, WeatherError, weatherQueryOptions, type WeatherData } from '@/lib/weather';
+import {
+  formatUpdatedAt,
+  WeatherError,
+  weatherQueryOptions,
+  type WeatherData,
+} from '@/lib/weather';
 import { weatherMeta } from '@/lib/weatherCode';
 import { Shadow, Radius, Space } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
@@ -21,7 +26,9 @@ function WeatherSkeleton({ C }: { C: ThemeColors }) {
         <View style={[s.skeletonIcon, { backgroundColor: C.surfaceBorder }]} />
         <View style={s.info}>
           <View style={[s.skeletonLine, { width: 64, backgroundColor: C.surfaceBorder }]} />
-          <View style={[s.skeletonLine, { width: 100, marginTop: 6, backgroundColor: C.surfaceBorder }]} />
+          <View
+            style={[s.skeletonLine, { width: 100, marginTop: 6, backgroundColor: C.surfaceBorder }]}
+          />
         </View>
         <View style={[s.skeletonLine, { width: 48, backgroundColor: C.surfaceBorder }]} />
       </View>
@@ -62,10 +69,12 @@ function WeatherDataCard({
         <Text style={s.icon}>{meta.icon}</Text>
         <View style={s.info}>
           <Text style={[s.temp, { color: C.textPrimary }]}>
-            {tempSign}{data.temperature}°C
+            {tempSign}
+            {data.temperature}°C
           </Text>
           <Text style={[s.feels, { color: C.textSecondary }]}>
-            Відчувається {feelsSign}{data.apparentTemperature}°
+            Відчувається {feelsSign}
+            {data.apparentTemperature}°
           </Text>
           {isStale && (
             <Text style={[s.stale, { color: C.textMuted }]}>

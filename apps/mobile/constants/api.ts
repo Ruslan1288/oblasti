@@ -10,7 +10,7 @@ export const ENDPOINTS = {
   alarms: `${API.alarm}/v1/alarms`,
   alarmsDistricts: `${API.alarm}/v1/alarms/districts`,
   alarmsHistory: `${API.alarm}/v1/alarms/history`,
-  alarmEvents:   `${API.alarm}/v1/alarms/events`,
+  alarmEvents: `${API.alarm}/v1/alarms/events`,
   registerToken: `${API.alarm}/v1/tokens`,
   outageSchedule: (group: string, date: string) =>
     `${API.outage}/v1/schedules/group/${encodeURIComponent(group)}?date=${date}`,

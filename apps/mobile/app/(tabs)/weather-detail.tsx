@@ -1,6 +1,12 @@
 import {
-  View, Text, StyleSheet, ScrollView, FlatList,
-  TouchableOpacity, RefreshControl, Platform,
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  FlatList,
+  TouchableOpacity,
+  RefreshControl,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -19,9 +25,7 @@ function formatHour(time: string): string {
 }
 
 function currentHourKyiv(): number {
-  return new Date(
-    new Date().toLocaleString('en-US', { timeZone: 'Europe/Kyiv' }),
-  ).getHours();
+  return new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Kyiv' })).getHours();
 }
 
 function tempStr(t: number) {
@@ -30,16 +34,31 @@ function tempStr(t: number) {
 
 // ── HourlyItem ────────────────────────────────────────────────────────────────
 
-function HourlyItem({ entry, isCurrent, C }: { entry: HourlyEntry; isCurrent: boolean; C: ThemeColors }) {
+function HourlyItem({
+  entry,
+  isCurrent,
+  C,
+}: {
+  entry: HourlyEntry;
+  isCurrent: boolean;
+  C: ThemeColors;
+}) {
   const meta = weatherMeta(entry.weatherCode);
   return (
-    <View style={[
-      h.item,
-      Shadow.sm,
-      { backgroundColor: isCurrent ? C.blueDim : C.surface },
-      isCurrent && { borderTopColor: C.blue, borderTopWidth: 2 },
-    ]}>
-      <Text style={[Typography.caption, { color: isCurrent ? C.blue : C.textMuted, fontWeight: isCurrent ? '700' : '400' }]}>
+    <View
+      style={[
+        h.item,
+        Shadow.sm,
+        { backgroundColor: isCurrent ? C.blueDim : C.surface },
+        isCurrent && { borderTopColor: C.blue, borderTopWidth: 2 },
+      ]}
+    >
+      <Text
+        style={[
+          Typography.caption,
+          { color: isCurrent ? C.blue : C.textMuted, fontWeight: isCurrent ? '700' : '400' },
+        ]}
+      >
         {isCurrent ? 'Зараз' : formatHour(entry.time)}
       </Text>
       <Text style={h.icon}>{meta.icon}</Text>
@@ -53,7 +72,11 @@ function HourlyItem({ entry, isCurrent, C }: { entry: HourlyEntry; isCurrent: bo
 // ── StatCard ──────────────────────────────────────────────────────────────────
 
 function StatCard({
-  icon, label, value, unit, C,
+  icon,
+  label,
+  value,
+  unit,
+  C,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
@@ -101,7 +124,12 @@ function WeatherDetailSkeleton({ C }: { C: ThemeColors }) {
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={[h.item, { backgroundColor: C.surface, ...Shadow.sm }]}>
             <View style={[{ width: 32, height: 10 }, base]} />
-            <View style={[{ width: 24, height: 24, borderRadius: Radius.sm, marginVertical: Space.xs }, base]} />
+            <View
+              style={[
+                { width: 24, height: 24, borderRadius: Radius.sm, marginVertical: Space.xs },
+                base,
+              ]}
+            />
             <View style={[{ width: 28, height: 14 }, base]} />
           </View>
         ))}
@@ -118,9 +146,9 @@ export default function WeatherDetailScreen() {
 
   const { data, isLoading, isRefetching, error, isStale, refetch } = useQuery(weatherQueryOptions);
 
-  const meta      = data ? weatherMeta(data.weatherCode) : null;
+  const meta = data ? weatherMeta(data.weatherCode) : null;
   const showStale = isStale || !!error;
-  const nowHour   = currentHourKyiv();
+  const nowHour = currentHourKyiv();
 
   const Header = (
     <View style={[s.headerRow, { paddingTop: Platform.OS === 'ios' ? 60 : 40 }]}>
@@ -182,7 +210,11 @@ export default function WeatherDetailScreen() {
       <ScrollView
         contentContainerStyle={s.content}
         refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={C.blue} />
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => refetch()}
+            tintColor={C.blue}
+          />
         }
       >
         {Header}
@@ -190,9 +222,7 @@ export default function WeatherDetailScreen() {
         {/* Hero — big icon + temperature */}
         <View style={s.hero}>
           <Text style={s.bigIcon}>{meta!.icon}</Text>
-          <Text style={[s.bigTemp, { color: C.textPrimary }]}>
-            {tempStr(data.temperature)}C
-          </Text>
+          <Text style={[s.bigTemp, { color: C.textPrimary }]}>{tempStr(data.temperature)}C</Text>
           <Text style={[Typography.h3, { color: C.textSecondary, marginTop: Space.xs }]}>
             {meta!.label}
           </Text>
@@ -203,8 +233,14 @@ export default function WeatherDetailScreen() {
 
         {/* Stat cards — wind + humidity */}
         <View style={s.statRow}>
-          <StatCard icon="speedometer-outline" label="Вітер"    value={data.windSpeed} unit="км/год" C={C} />
-          <StatCard icon="water-outline"        label="Вологість" value={data.humidity}   unit="%"      C={C} />
+          <StatCard
+            icon="speedometer-outline"
+            label="Вітер"
+            value={data.windSpeed}
+            unit="км/год"
+            C={C}
+          />
+          <StatCard icon="water-outline" label="Вологість" value={data.humidity} unit="%" C={C} />
         </View>
 
         {/* Hourly forecast */}
@@ -225,14 +261,21 @@ export default function WeatherDetailScreen() {
           </>
         )}
         {data.hourly.length === 0 && (
-          <Text style={[Typography.body, { color: C.textMuted, paddingHorizontal: Space.xl, marginBottom: Space.xxl }]}>
+          <Text
+            style={[
+              Typography.body,
+              { color: C.textMuted, paddingHorizontal: Space.xl, marginBottom: Space.xxl },
+            ]}
+          >
             Дані на сьогодні вичерпано
           </Text>
         )}
 
         {/* Footer */}
         <Text style={[s.footer, { color: C.textMuted }]}>
-          {showStale ? `Застарілі дані від ${formatUpdatedAt(data.updatedAt)}` : `Оновлено ${formatUpdatedAt(data.updatedAt)}`}
+          {showStale
+            ? `Застарілі дані від ${formatUpdatedAt(data.updatedAt)}`
+            : `Оновлено ${formatUpdatedAt(data.updatedAt)}`}
           {'  ·  Open-Meteo'}
         </Text>
       </ScrollView>
@@ -250,39 +293,39 @@ const s = StyleSheet.create({
   content: { paddingBottom: 48 },
 
   headerRow: {
-    flexDirection:  'row',
-    alignItems:     'center',
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Space.lg,
-    paddingBottom:  Space.md,
+    paddingBottom: Space.md,
   },
   backBtn: {
-    width:          40,
-    height:         40,
+    width: 40,
+    height: 40,
     justifyContent: 'center',
   },
 
   // Hero
   hero: {
-    alignItems:   'center',
+    alignItems: 'center',
     paddingVertical: Space.xxl,
     paddingHorizontal: Space.xl,
   },
   bigIcon: { fontSize: 80, lineHeight: 96 },
   bigTemp: {
-    fontSize:      56,
-    fontWeight:    '700',
+    fontSize: 56,
+    fontWeight: '700',
     letterSpacing: -2,
-    marginTop:     Space.md,
-    fontVariant:   ['tabular-nums'] as any,
+    marginTop: Space.md,
+    fontVariant: ['tabular-nums'] as any,
   },
 
   // Stats
   statRow: {
     flexDirection: 'row',
     paddingHorizontal: Space.lg,
-    gap:           Space.md,
-    marginBottom:  Space.xxl,
+    gap: Space.md,
+    marginBottom: Space.xxl,
   },
 
   // Section label
@@ -291,27 +334,27 @@ const s = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     paddingHorizontal: Space.xl,
-    marginBottom:  Space.md,
+    marginBottom: Space.md,
   },
 
   // Error / retry
   errorState: {
-    flex:           1,
-    alignItems:     'center',
+    flex: 1,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingTop:     80,
-    gap:            Space.md,
+    paddingTop: 80,
+    gap: Space.md,
   },
   retryBtn: {
-    marginTop:    Space.sm,
+    marginTop: Space.sm,
     paddingHorizontal: Space.xxl,
-    paddingVertical:   Space.md,
+    paddingVertical: Space.md,
     borderRadius: Radius.full,
   },
 
   // Skeleton hero
   heroSkeleton: {
-    alignItems:   'center',
+    alignItems: 'center',
     paddingVertical: Space.xxl,
     paddingHorizontal: Space.xl,
   },
@@ -319,8 +362,8 @@ const s = StyleSheet.create({
   // Footer
   footer: {
     ...Typography.caption,
-    textAlign:     'center',
-    marginTop:     Space.xxl,
+    textAlign: 'center',
+    marginTop: Space.xxl,
     paddingHorizontal: Space.xl,
   },
 });
@@ -328,31 +371,31 @@ const s = StyleSheet.create({
 const h = StyleSheet.create({
   list: {
     paddingHorizontal: Space.lg,
-    gap:    Space.sm,
+    gap: Space.sm,
     paddingBottom: Space.sm,
   },
   item: {
-    width:          76,
-    borderRadius:   Radius.lg,
-    padding:        Space.md,
-    alignItems:     'center',
-    gap:            Space.xs + 2,
-    overflow:       'hidden',
+    width: 76,
+    borderRadius: Radius.lg,
+    padding: Space.md,
+    alignItems: 'center',
+    gap: Space.xs + 2,
+    overflow: 'hidden',
   },
   icon: { fontSize: 24, lineHeight: 30 },
 
   // Stat card
   statCard: {
-    flex:           1,
-    borderRadius:   Radius.lg,
-    padding:        Space.lg,
-    alignItems:     'flex-start',
-    gap:            Space.xs,
+    flex: 1,
+    borderRadius: Radius.lg,
+    padding: Space.lg,
+    alignItems: 'flex-start',
+    gap: Space.xs,
   },
   statValueRow: {
     flexDirection: 'row',
-    alignItems:    'baseline',
-    gap:           Space.xs,
-    marginTop:     Space.xs,
+    alignItems: 'baseline',
+    gap: Space.xs,
+    marginTop: Space.xs,
   },
 });

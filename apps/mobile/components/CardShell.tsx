@@ -18,18 +18,10 @@ interface CardShellProps {
 export function CardShell({ children, style, coreStyle }: CardShellProps) {
   const C = useTheme();
   return (
-    <View style={[
-      s.shell,
-      { backgroundColor: C.surfaceElevated, borderColor: C.surfaceBorder },
-      style,
-    ]}>
-      <View style={[
-        s.core,
-        { backgroundColor: C.surfaceElevated },
-        coreStyle,
-      ]}>
-        {children}
-      </View>
+    <View
+      style={[s.shell, { backgroundColor: C.surfaceElevated, borderColor: C.surfaceBorder }, style]}
+    >
+      <View style={[s.core, { backgroundColor: C.surfaceElevated }, coreStyle]}>{children}</View>
     </View>
   );
 }

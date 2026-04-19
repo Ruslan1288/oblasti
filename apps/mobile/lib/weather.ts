@@ -11,13 +11,13 @@ export interface HourlyEntry {
 }
 
 export interface WeatherData {
-  temperature: number;        // °C, rounded to integer
+  temperature: number; // °C, rounded to integer
   apparentTemperature: number;
   weatherCode: number;
-  windSpeed: number;          // km/h
-  humidity: number;           // %
-  updatedAt: string;          // UTC ISO 8601 — new Date().toISOString() at fetch time
-  hourly: HourlyEntry[];      // pre-filtered: >= current Kyiv hour, every 3rd entry
+  windSpeed: number; // km/h
+  humidity: number; // %
+  updatedAt: string; // UTC ISO 8601 — new Date().toISOString() at fetch time
+  hourly: HourlyEntry[]; // pre-filtered: >= current Kyiv hour, every 3rd entry
 }
 
 export type WeatherErrorType = 'no-network' | 'api-error';
@@ -30,24 +30,22 @@ export class WeatherError extends Error {
 
 /** Current hour in Kyiv (0-23), deterministic across all locales */
 function currentHourKyiv(): number {
-  return new Date(
-    new Date().toLocaleString('en-US', { timeZone: 'Europe/Kyiv' })
-  ).getHours();
+  return new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Kyiv' })).getHours();
 }
 
 /** Filter and step hourly entries: only future hours, every 3rd */
-function processHourly(
-  times: string[],
-  temps: number[],
-  codes: number[],
-): HourlyEntry[] {
+function processHourly(times: string[], temps: number[], codes: number[]): HourlyEntry[] {
   const hour = currentHourKyiv();
   const entries: HourlyEntry[] = [];
 
   for (let i = 0; i < times.length; i++) {
     const entryHour = parseInt(times[i].split('T')[1].slice(0, 2), 10);
     if (entryHour >= hour) {
-      entries.push({ time: times[i], temperature: Math.round(temps[i]), weatherCode: Number(codes[i]) });
+      entries.push({
+        time: times[i],
+        temperature: Math.round(temps[i]),
+        weatherCode: Number(codes[i]),
+      });
     }
   }
 

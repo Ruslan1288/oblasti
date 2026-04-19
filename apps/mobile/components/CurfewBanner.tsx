@@ -22,34 +22,37 @@ export function CurfewBanner() {
   if (!active) return null;
 
   const start = formatCurfewTime(active.starts_at);
-  const end   = active.ends_at ? formatCurfewTime(active.ends_at) : null;
+  const end = active.ends_at ? formatCurfewTime(active.ends_at) : null;
   const timeLabel = end ? `${start} – ${end}` : `з ${start}`;
 
   return (
-    <View style={[styles.pill, { backgroundColor: C.warningDim, borderColor: C.warningBorder ?? C.warning + '40' }]}>
+    <View
+      style={[
+        styles.pill,
+        { backgroundColor: C.warningDim, borderColor: C.warningBorder ?? C.warning + '40' },
+      ]}
+    >
       <Ionicons name="moon" size={13} color={C.warning} />
-      <Text style={[styles.label, { color: C.warning }]}>
-        Комендантська година: {timeLabel}
-      </Text>
+      <Text style={[styles.label, { color: C.warning }]}>Комендантська година: {timeLabel}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   pill: {
-    flexDirection:     'row',
-    alignItems:        'center',
-    alignSelf:         'flex-start',
-    gap:               6,
-    borderRadius:      999,
-    borderWidth:       StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Space.md,
-    paddingVertical:   7,
-    marginHorizontal:  Space.lg,
-    marginBottom:      Space.md,
+    paddingVertical: 7,
+    marginHorizontal: Space.lg,
+    marginBottom: Space.md,
   },
   label: {
-    fontSize:   13,
+    fontSize: 13,
     fontWeight: '500',
   },
 });

@@ -1,13 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Animated,
-  Switch,
-  TouchableOpacity,
-  Platform,
-} from 'react-native';
+import { View, Text, StyleSheet, Animated, Switch, TouchableOpacity, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
@@ -23,7 +15,12 @@ import { WelcomeSheet } from '@/components/WelcomeSheet';
 
 // ─── Section ──────────────────────────────────────────────────────────────────
 
-function Section({ title, footer, children, C }: {
+function Section({
+  title,
+  footer,
+  children,
+  C,
+}: {
   title?: string;
   footer?: string;
   children?: React.ReactNode;
@@ -41,7 +38,16 @@ function Section({ title, footer, children, C }: {
 // ─── Row ──────────────────────────────────────────────────────────────────────
 
 function Row({
-  icon, iconBg, label, sublabel, value, right, onPress, C, danger = false, last = false,
+  icon,
+  iconBg,
+  label,
+  sublabel,
+  value,
+  right,
+  onPress,
+  C,
+  danger = false,
+  last = false,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   iconBg?: string;
@@ -66,7 +72,9 @@ function Row({
           <Text style={[s.rowLabel, { color: danger ? C.danger : C.textPrimary }]}>{label}</Text>
           {sublabel ? <Text style={[s.rowSub, { color: C.textMuted }]}>{sublabel}</Text> : null}
         </View>
-        {value !== undefined && <Text style={[s.rowValue, { color: C.textSecondary }]}>{value}</Text>}
+        {value !== undefined && (
+          <Text style={[s.rowValue, { color: C.textSecondary }]}>{value}</Text>
+        )}
         {right}
         {onPress && !right && (
           <Ionicons name="chevron-forward" size={14} color={C.textMuted + '80'} />
@@ -77,10 +85,17 @@ function Row({
   );
 
   return onPress ? (
-    <TouchableOpacity onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} activeOpacity={1}>
+    <TouchableOpacity
+      onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      activeOpacity={1}
+    >
       {content}
     </TouchableOpacity>
-  ) : content;
+  ) : (
+    content
+  );
 }
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
@@ -88,12 +103,14 @@ function Row({
 export default function SettingsScreen() {
   const C = useTheme();
   const isDark = useIsDark();
-  const { prefs, setNotifyAlarm, setNotifyCurfew, setNotifyOutage, setTheme, setOnboarded } = useAppStore();
+  const { prefs, setNotifyAlarm, setNotifyCurfew, setNotifyOutage, setTheme, setOnboarded } =
+    useAppStore();
   const { top: safeTop } = useSafeAreaInsets();
   const { onScroll, largeTitleOpacity, largeTitleTranslateY } = useLargeTitle();
   const [showWelcome, setShowWelcome] = useState(false);
 
-  const oblastName = UKRAINE_OBLASTS.find((o) => o.id === prefs.outageOblastId)?.nameUk ?? prefs.outageOblastId;
+  const oblastName =
+    UKRAINE_OBLASTS.find((o) => o.id === prefs.outageOblastId)?.nameUk ?? prefs.outageOblastId;
 
   const isDarkTheme = prefs.theme === 'dark';
   const toggleScale = useRef(new Animated.Value(1)).current;
@@ -101,8 +118,13 @@ export default function SettingsScreen() {
   const handleThemeToggle = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Animated.sequence([
-      Animated.spring(toggleScale, { toValue: 0.88, useNativeDriver: true, speed: 60, bounciness: 0 }),
-      Animated.spring(toggleScale, { toValue: 1,    useNativeDriver: true, speed: 20, bounciness: 8 }),
+      Animated.spring(toggleScale, {
+        toValue: 0.88,
+        useNativeDriver: true,
+        speed: 60,
+        bounciness: 0,
+      }),
+      Animated.spring(toggleScale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }),
     ]).start();
     setTheme(isDarkTheme ? 'light' : 'dark');
   };
@@ -119,11 +141,16 @@ export default function SettingsScreen() {
         contentInset={{ top: 0, bottom: 0 }}
       >
         {/* ── Large title ── */}
-        <Animated.View style={[s.header, {
-          paddingTop: safeTop + 17,
-          opacity: largeTitleOpacity,
-          transform: [{ translateY: largeTitleTranslateY }],
-        }]}>
+        <Animated.View
+          style={[
+            s.header,
+            {
+              paddingTop: safeTop + 17,
+              opacity: largeTitleOpacity,
+              transform: [{ translateY: largeTitleTranslateY }],
+            },
+          ]}
+        >
           <Text style={[s.eyebrow, { color: C.textMuted }]}>ПРОФІЛЬ</Text>
           <Text style={[s.title, { color: C.textPrimary }]}>Налаштування</Text>
         </Animated.View>
@@ -137,11 +164,17 @@ export default function SettingsScreen() {
             <Text style={[s.rowLabel, s.rowContent, { color: C.textPrimary }]}>
               {isDarkTheme ? 'Темна тема' : 'Світла тема'}
             </Text>
-            <TouchableOpacity
-              onPress={handleThemeToggle}
-              activeOpacity={1}
-            >
-              <Animated.View style={[s.themeToggle, { backgroundColor: C.bg, borderColor: C.surfaceBorder, transform: [{ scale: toggleScale }] }]}>
+            <TouchableOpacity onPress={handleThemeToggle} activeOpacity={1}>
+              <Animated.View
+                style={[
+                  s.themeToggle,
+                  {
+                    backgroundColor: C.bg,
+                    borderColor: C.surfaceBorder,
+                    transform: [{ scale: toggleScale }],
+                  },
+                ]}
+              >
                 <View style={[s.themeOpt, !isDarkTheme && { backgroundColor: C.blue }]}>
                   <Ionicons name="sunny" size={13} color={!isDarkTheme ? '#fff' : C.textMuted} />
                 </View>
@@ -156,24 +189,29 @@ export default function SettingsScreen() {
         {/* ── Region ── */}
         <Section title="Мій регіон" C={C}>
           <Row
-            icon="location-outline" iconBg={C.blue + '18'}
+            icon="location-outline"
+            iconBg={C.blue + '18'}
             label="Регіон"
             value={oblastName}
             C={C}
           />
           {prefs.outageGroup ? (
             <Row
-              icon="flash-outline" iconBg={(C.warning ?? C.blue) + '18'}
+              icon="flash-outline"
+              iconBg={(C.warning ?? C.blue) + '18'}
               label="Група відключень"
               value={`Група ${prefs.outageGroup}`}
-              C={C} last
+              C={C}
+              last
             />
           ) : (
             <Row
-              icon="flash-outline" iconBg={C.surfaceBorder + '70'}
+              icon="flash-outline"
+              iconBg={C.surfaceBorder + '70'}
               label="Група відключень"
               sublabel="Не обрано — налаштуйте на вкладці Графік"
-              C={C} last
+              C={C}
+              last
             />
           )}
         </Section>
@@ -181,35 +219,51 @@ export default function SettingsScreen() {
         {/* ── Notifications ── */}
         <Section title="Сповіщення" C={C}>
           <Row
-            icon="warning-outline" iconBg={C.danger + '18'}
-            label="Повітряна тривога" sublabel="Критичний звуковий сигнал"
+            icon="warning-outline"
+            iconBg={C.danger + '18'}
+            label="Повітряна тривога"
+            sublabel="Критичний звуковий сигнал"
             C={C}
             right={
-              <Switch value={prefs.notifyAlarm} onValueChange={setNotifyAlarm}
+              <Switch
+                value={prefs.notifyAlarm}
+                onValueChange={setNotifyAlarm}
                 trackColor={{ false: C.surfaceBorder, true: C.blue }}
-                thumbColor="#fff" ios_backgroundColor={C.surfaceBorder}
+                thumbColor="#fff"
+                ios_backgroundColor={C.surfaceBorder}
               />
             }
           />
           <Row
-            icon="moon-outline" iconBg={C.blue + '15'}
-            label="Комендантська година" sublabel="Нагадування за 30 хвилин"
+            icon="moon-outline"
+            iconBg={C.blue + '15'}
+            label="Комендантська година"
+            sublabel="Нагадування за 30 хвилин"
             C={C}
             right={
-              <Switch value={prefs.notifyCurfew} onValueChange={setNotifyCurfew}
+              <Switch
+                value={prefs.notifyCurfew}
+                onValueChange={setNotifyCurfew}
                 trackColor={{ false: C.surfaceBorder, true: C.blue }}
-                thumbColor="#fff" ios_backgroundColor={C.surfaceBorder}
+                thumbColor="#fff"
+                ios_backgroundColor={C.surfaceBorder}
               />
             }
           />
           <Row
-            icon="flash-outline" iconBg={(C.warning ?? C.blue) + '18'}
-            label="Графік відключень" sublabel="Нагадування перед відключенням"
-            C={C} last
+            icon="flash-outline"
+            iconBg={(C.warning ?? C.blue) + '18'}
+            label="Графік відключень"
+            sublabel="Нагадування перед відключенням"
+            C={C}
+            last
             right={
-              <Switch value={prefs.notifyOutage} onValueChange={setNotifyOutage}
+              <Switch
+                value={prefs.notifyOutage}
+                onValueChange={setNotifyOutage}
                 trackColor={{ false: C.surfaceBorder, true: C.blue }}
-                thumbColor="#fff" ios_backgroundColor={C.surfaceBorder}
+                thumbColor="#fff"
+                ios_backgroundColor={C.surfaceBorder}
               />
             }
           />
@@ -219,7 +273,8 @@ export default function SettingsScreen() {
         <Section title="Про застосунок" C={C}>
           <Row icon="information-circle-outline" label="Версія" value="1.0.0" C={C} />
           <Row
-            icon="refresh-outline" iconBg={C.blue + '15'}
+            icon="refresh-outline"
+            iconBg={C.blue + '15'}
             label="Змінити регіон"
             sublabel="Повторити налаштування"
             C={C}
@@ -230,9 +285,12 @@ export default function SettingsScreen() {
             }}
           />
           <Row
-            icon="shield-checkmark-outline" iconBg={C.safe + '20'}
-            label="Області" sublabel="Слава Україні"
-            C={C} last
+            icon="shield-checkmark-outline"
+            iconBg={C.safe + '20'}
+            label="Області"
+            sublabel="Слава Україні"
+            C={C}
+            last
           />
         </Section>
 
@@ -267,14 +325,16 @@ const s = StyleSheet.create({
     paddingBottom: Space.xl,
   },
   eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 1.2, marginBottom: 4 },
-  title:   { fontSize: 34, fontWeight: '700', letterSpacing: -0.5 },
+  title: { fontSize: 34, fontWeight: '700', letterSpacing: -0.5 },
 
   content: { paddingTop: Space.xs },
 
   // ── iOS inset grouped section ──
-  section:       { marginBottom: Space.sm },
+  section: { marginBottom: Space.sm },
   sectionHeader: {
-    fontSize: 11, fontWeight: '400', letterSpacing: 0,
+    fontSize: 11,
+    fontWeight: '400',
+    letterSpacing: 0,
     paddingHorizontal: Space.xl + 4,
     paddingBottom: 6,
     paddingTop: Space.xl,
@@ -290,27 +350,39 @@ const s = StyleSheet.create({
 
   // ── Row ──
   row: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: Space.lg, paddingVertical: 12,
-    minHeight: 50, gap: Space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Space.lg,
+    paddingVertical: 12,
+    minHeight: 50,
+    gap: Space.md,
   },
   iconWrap: {
-    width: 30, height: 30, borderRadius: 8,
-    alignItems: 'center', justifyContent: 'center',
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rowContent: { flex: 1 },
-  rowLabel:   { fontSize: 15, fontWeight: '400', letterSpacing: -0.1 },
-  rowSub:     { fontSize: 12, marginTop: 1 },
-  rowValue:   { fontSize: 14 },
-  sep:        { height: StyleSheet.hairlineWidth },
+  rowLabel: { fontSize: 15, fontWeight: '400', letterSpacing: -0.1 },
+  rowSub: { fontSize: 12, marginTop: 1 },
+  rowValue: { fontSize: 14 },
+  sep: { height: StyleSheet.hairlineWidth },
 
   // ── Theme toggle ──
   themeToggle: {
-    flexDirection: 'row', borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth, padding: 3, gap: 2,
+    flexDirection: 'row',
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 3,
+    gap: 2,
   },
   themeOpt: {
-    width: 32, height: 26, borderRadius: 999,
-    alignItems: 'center', justifyContent: 'center',
+    width: 32,
+    height: 26,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -26,14 +26,14 @@ export function EyebrowBadge({ label, color, pulseOpacity, backgroundColor }: Ey
 
 const s = StyleSheet.create({
   pill: {
-    flexDirection:  'row',
-    alignItems:     'center',
-    gap:            Space.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
     paddingHorizontal: Space.sm + 2,
-    paddingVertical:   Space.xs,
-    borderRadius:      Radius.full,
-    alignSelf:         'flex-start',
+    paddingVertical: Space.xs,
+    borderRadius: Radius.full,
+    alignSelf: 'flex-start',
   },
-  dot:   { width: 6, height: 6, borderRadius: 3 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
   label: { fontSize: 10, fontWeight: '700', letterSpacing: 1.0 },
 });

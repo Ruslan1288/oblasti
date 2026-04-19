@@ -17,13 +17,24 @@ interface TabConfig {
 }
 
 const TABS: TabConfig[] = [
-  { name: 'index',    label: 'Огляд',   icon: 'home-outline',          iconFocused: 'home' },
-  { name: 'alarms',  label: 'Тривоги', icon: 'warning-outline',       iconFocused: 'warning' },
-  { name: 'outage',  label: 'Графік',  icon: 'flash-outline',         iconFocused: 'flash' },
-  { name: 'settings',label: 'Профіль', icon: 'person-circle-outline', iconFocused: 'person-circle' },
+  { name: 'index', label: 'Огляд', icon: 'home-outline', iconFocused: 'home' },
+  { name: 'alarms', label: 'Тривоги', icon: 'warning-outline', iconFocused: 'warning' },
+  { name: 'outage', label: 'Графік', icon: 'flash-outline', iconFocused: 'flash' },
+  {
+    name: 'settings',
+    label: 'Профіль',
+    icon: 'person-circle-outline',
+    iconFocused: 'person-circle',
+  },
 ];
 
-function TabIcon({ focused, color, icon, iconFocused, C }: {
+function TabIcon({
+  focused,
+  color,
+  icon,
+  iconFocused,
+  C,
+}: {
   focused: boolean;
   color: string;
   icon: IoniconName;
@@ -47,7 +58,10 @@ function TabIcon({ focused, color, icon, iconFocused, C }: {
       <Animated.View
         style={[
           styles.pill,
-          { backgroundColor: C.tabActive, transform: [{ scaleX: pillScale }, { scaleY: pillScale }] },
+          {
+            backgroundColor: C.tabActive,
+            transform: [{ scaleX: pillScale }, { scaleY: pillScale }],
+          },
         ]}
       />
       <Animated.View style={{ transform: [{ scale }] }}>
@@ -79,7 +93,7 @@ export default function TabsLayout() {
           letterSpacing: 0.1,
           marginTop: -2,
         },
-        tabBarActiveTintColor:   C.tabActive,
+        tabBarActiveTintColor: C.tabActive,
         tabBarInactiveTintColor: C.tabInactive,
         tabBarBackground: () => (
           <BlurView
@@ -113,7 +127,7 @@ export default function TabsLayout() {
           }}
         />
       ))}
-      <Tabs.Screen name="map"            options={{ href: null }} />
+      <Tabs.Screen name="map" options={{ href: null }} />
       <Tabs.Screen name="weather-detail" options={{ href: null }} />
     </Tabs>
   );
@@ -121,17 +135,17 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   iconWrap: {
-    alignItems:    'center',
-    justifyContent:'center',
-    width:         48,
-    paddingTop:    4,
-    gap:           4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 48,
+    paddingTop: 4,
+    gap: 4,
   },
   pill: {
-    width:        20,
-    height:       3,
+    width: 20,
+    height: 3,
     borderRadius: 2,
-    position:     'absolute',
-    bottom:       -6,
+    position: 'absolute',
+    bottom: -6,
   },
 });

@@ -12,7 +12,7 @@ export function usePulse(active: boolean, duration = 800): Animated.Value {
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, { toValue: 0.3, duration, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1,   duration, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration, useNativeDriver: true }),
       ]),
     );
     loop.start();

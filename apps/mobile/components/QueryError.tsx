@@ -17,7 +17,10 @@ export function QueryError({ onRetry, message }: QueryErrorProps) {
       <Text style={[s.text, { color: C.textSecondary }]}>
         {message ?? 'Не вдалось завантажити'}
       </Text>
-      <TouchableOpacity style={[s.btn, { backgroundColor: C.blue + '18', borderColor: C.blue + '40' }]} onPress={onRetry}>
+      <TouchableOpacity
+        style={[s.btn, { backgroundColor: C.blue + '18', borderColor: C.blue + '40' }]}
+        onPress={onRetry}
+      >
         <Text style={[s.btnText, { color: C.blue }]}>Спробувати знову</Text>
       </TouchableOpacity>
     </View>
@@ -32,7 +35,13 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: Space.sm,
   },
-  text:    { fontSize: 14, textAlign: 'center' },
-  btn:     { paddingHorizontal: Space.lg, paddingVertical: Space.sm, borderRadius: Radius.full, borderWidth: StyleSheet.hairlineWidth, marginTop: Space.xs },
+  text: { fontSize: 14, textAlign: 'center' },
+  btn: {
+    paddingHorizontal: Space.lg,
+    paddingVertical: Space.sm,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: Space.xs,
+  },
   btnText: { fontSize: 14, fontWeight: '600' },
 });

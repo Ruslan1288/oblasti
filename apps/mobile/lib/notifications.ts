@@ -33,7 +33,9 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function requestPermissionsAndRegister(watchedOblasts: string[] = []): Promise<string | null> {
+export async function requestPermissionsAndRegister(
+  watchedOblasts: string[] = [],
+): Promise<string | null> {
   const { status: existing } = await Notifications.getPermissionsAsync();
   let finalStatus = existing;
 

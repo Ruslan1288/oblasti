@@ -9,7 +9,7 @@ export function useShimmer(): Animated.Value {
       Animated.sequence([
         Animated.timing(opacity, { toValue: 0.9, duration: 600, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 0.4, duration: 600, useNativeDriver: true }),
-      ])
+      ]),
     );
     anim.start();
     return () => anim.stop();
