@@ -12,4 +12,4 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
 EXPOSE 8083
-CMD ["node", "dist/index.js"]
+CMD ["sh", "-c", "HTTP_PORT=${PORT:-8083} node dist/index.js"]
