@@ -24,11 +24,12 @@ export default function WebPushSubscriber({ region }: { region: string }) {
       setState('denied');
       return;
     }
-    navigator.serviceWorker.ready.then((reg) =>
+    navigator.serviceWorker.getRegistration('/sw.js').then((reg) => {
+      if (!reg) { setState('unsubscribed'); return; }
       reg.pushManager.getSubscription().then((sub) => {
         setState(sub ? 'subscribed' : 'unsubscribed');
-      })
-    );
+      }).catch(() => setState('unsubscribed'));
+    }).catch(() => setState('unsubscribed'));
   }, []);
 
   async function subscribe() {
