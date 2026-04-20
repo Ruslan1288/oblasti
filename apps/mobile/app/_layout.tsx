@@ -25,8 +25,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     SplashScreen.hideAsync();
-    requestPermissionsAndRegister(watchedOblasts).then((token) => {
+    requestPermissionsAndRegister(watchedOblasts).then(({ token, error }) => {
       if (token) setFcmToken(token);
+      if (error) console.error('[Push] Registration failed on startup:', error);
     });
   }, []);
 

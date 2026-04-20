@@ -206,16 +206,24 @@ export async function fetchOutageSmart(
 
 export const fetchCurfews = (): Promise<Curfew[]> => get<Curfew[]>(ENDPOINTS.curfews);
 
+export type LookupGroupResult =
+  | { found: true; groupNumber: number; subgroup: string | null }
+  | { found: false }
+  | { error: true; message: string };
+
 export const lookupGroupByAddress = async (
   street: string,
   house: string,
-): Promise<{ groupNumber: number; subgroup: string | null } | null> => {
-  const res = await fetchWithTimeout(ENDPOINTS.outageAddress(street, house));
-  if (res.status === 404) return null;
-  if (!res.ok) {
-    throw new Error(`lookupGroupByAddress HTTP ${res.status}`);
+): Promise<LookupGroupResult> => {
+  try {
+    const res = await fetchWithTimeout(ENDPOINTS.outageAddress(street, house));
+    if (res.status === 404) return { found: false };
+    if (!res.ok) return { error: true, message: `HTTP ${res.status}` };
+    const data = await res.json() as { groupNumber: number; subgroup: string | null };
+    return { found: true, ...data };
+  } catch (e) {
+    return { error: true, message: e instanceof Error ? e.message : String(e) };
   }
-  return res.json() as Promise<{ groupNumber: number; subgroup: string | null }>;
 };
 
 export const registerPushToken = async (

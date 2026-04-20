@@ -35,7 +35,7 @@ Notifications.setNotificationHandler({
 
 export async function requestPermissionsAndRegister(
   watchedOblasts: string[] = [],
-): Promise<string | null> {
+): Promise<{ token: string | null; error: string | null }> {
   const { status: existing } = await Notifications.getPermissionsAsync();
   let finalStatus = existing;
 
@@ -51,7 +51,7 @@ export async function requestPermissionsAndRegister(
     finalStatus = status;
   }
 
-  if (finalStatus !== 'granted') return null;
+  if (finalStatus !== 'granted') return { token: null, error: null };
 
   try {
     const tokenData = await Notifications.getExpoPushTokenAsync({
@@ -62,9 +62,9 @@ export async function requestPermissionsAndRegister(
     const platform = Platform.OS === 'ios' ? 'ios' : 'android';
     await registerWithRetry(token, platform, watchedOblasts);
 
-    return token;
+    return { token, error: null };
   } catch (e) {
-    console.warn('Push token registration failed:', e);
-    return null;
+    console.error('[Push] Token registration failed after retries:', e);
+    return { token: null, error: e instanceof Error ? e.message : String(e) };
   }
 }

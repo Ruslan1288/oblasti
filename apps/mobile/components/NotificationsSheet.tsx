@@ -42,8 +42,8 @@ export function NotificationsSheet({ visible, onClose }: NotificationsSheetProps
       const oblast = UKRAINE_OBLASTS.find((o) => o.id === id);
       return oblast ? oblast.nameUk.toLowerCase() : id;
     });
-    requestPermissionsAndRegister(oblastKeys).catch((e) => {
-      console.warn('[push] register flow failed:', e);
+    requestPermissionsAndRegister(oblastKeys).then(({ error }) => {
+      if (error) console.error('[Push] Registration failed in NotificationsSheet:', error);
     });
   };
 

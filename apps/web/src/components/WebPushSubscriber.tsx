@@ -10,7 +10,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
 }
 
-type PushState = 'unsupported' | 'loading' | 'denied' | 'subscribed' | 'unsubscribed';
+type PushState = 'unsupported' | 'loading' | 'denied' | 'subscribed' | 'unsubscribed' | 'error';
 
 export default function WebPushSubscriber({ region }: { region: string }) {
   const [state, setState] = useState<PushState>('loading');
@@ -35,7 +35,13 @@ export default function WebPushSubscriber({ region }: { region: string }) {
   async function subscribe() {
     setState('loading');
     try {
+      if (Notification.permission === 'denied') { setState('denied'); return; }
+
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { setState('denied'); return; }
+
       const keyRes = await fetch(`${API.alarm}/v1/webpush/vapid-key`);
+      if (!keyRes.ok) throw new Error(`VAPID key fetch failed: ${keyRes.status}`);
       const { key } = await keyRes.json();
 
       const reg = await navigator.serviceWorker.register('/sw.js');
@@ -46,33 +52,38 @@ export default function WebPushSubscriber({ region }: { region: string }) {
         applicationServerKey: urlBase64ToUint8Array(key) as unknown as BufferSource,
       });
 
-      await fetch(`${API.alarm}/v1/webpush/subscribe`, {
+      const subRes = await fetch(`${API.alarm}/v1/webpush/subscribe`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ subscription: sub.toJSON(), oblast_name: region }),
       });
+      if (!subRes.ok) throw new Error(`Subscribe failed: ${subRes.status}`);
       setState('subscribed');
-    } catch {
-      setState('unsubscribed');
+    } catch (e) {
+      console.error('[WebPush] Subscribe failed:', e);
+      setState('error');
     }
   }
 
   async function unsubscribe() {
     setState('loading');
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) {
-        await fetch(`${API.alarm}/v1/webpush/unsubscribe`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ endpoint: sub.endpoint }),
-        });
-        await sub.unsubscribe();
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      if (reg) {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await fetch(`${API.alarm}/v1/webpush/unsubscribe`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: sub.endpoint }),
+          });
+          await sub.unsubscribe();
+        }
       }
       setState('unsubscribed');
-    } catch {
-      setState('unsubscribed');
+    } catch (e) {
+      console.error('[WebPush] Unsubscribe failed:', e);
+      setState('error');
     }
   }
 
@@ -88,7 +99,10 @@ export default function WebPushSubscriber({ region }: { region: string }) {
       <div className="flex-1 min-w-0">
         <p className="text-sm text-text-1">Web-сповіщення</p>
         <p className="text-xs text-text-4 mt-0.5">
-          {state === 'denied' ? 'Заблоковано браузером' : state === 'subscribed' ? `Увімкнено для ${region}` : 'Сповіщення у браузері'}
+          {state === 'denied' ? 'Заблоковано в налаштуваннях браузера'
+            : state === 'subscribed' ? `Увімкнено для ${region}`
+            : state === 'error' ? 'Помилка підключення — спробуйте ще раз'
+            : 'Сповіщення у браузері'}
         </p>
       </div>
       {state === 'denied' ? (
@@ -97,7 +111,7 @@ export default function WebPushSubscriber({ region }: { region: string }) {
         <button
           onClick={state === 'subscribed' ? unsubscribe : subscribe}
           disabled={state === 'loading'}
-          className={`w-12 h-7 rounded-full transition-colors relative shrink-0 overflow-hidden ${state === 'subscribed' ? 'bg-blue-500' : 'bg-border-ui'} disabled:opacity-50`}
+          className={`w-12 h-7 rounded-full transition-colors relative shrink-0 overflow-hidden ${state === 'subscribed' ? 'bg-blue-500' : state === 'error' ? 'bg-red-500/40' : 'bg-border-ui'} disabled:opacity-50`}
         >
           <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${state === 'subscribed' ? 'translate-x-5' : 'translate-x-0'}`} />
         </button>
