@@ -1,5 +1,6 @@
 import { fetchAlarms, fetchAlarmEvents, fetchWeather, fetchCurfews } from '@/lib/api';
 import UkraineAlarmMap from '@/components/UkraineAlarmMap';
+import { AutoRefresh } from '@/components/AutoRefresh';
 
 export const revalidate = 15;
 
@@ -85,6 +86,7 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen bg-[#0A0A0A] text-white pb-24">
+      <AutoRefresh intervalMs={15_000} />
       <div className="max-w-2xl mx-auto px-4 pt-14">
         {/* Date/time header */}
         <div className="mb-6">

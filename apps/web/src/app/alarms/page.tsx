@@ -1,5 +1,6 @@
 import { fetchAlarms, fetchAlarmEvents } from '@/lib/api';
 import UkraineAlarmMap from '@/components/UkraineAlarmMap';
+import { AutoRefresh } from '@/components/AutoRefresh';
 
 export const revalidate = 15;
 
@@ -48,6 +49,7 @@ export default async function AlarmsPage() {
 
   return (
     <main className="min-h-screen bg-[#0A0A0A] text-white pb-24">
+      <AutoRefresh intervalMs={15_000} />
       <div className="max-w-2xl mx-auto px-4 pt-14">
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
