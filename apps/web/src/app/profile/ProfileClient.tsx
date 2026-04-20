@@ -7,11 +7,16 @@ const CITY_GROUPS = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2'
 
 const OBLASTS = [
   'Вінницька','Волинська','Дніпропетровська','Донецька','Житомирська',
-  'Закарпатська','Запорізька','Івано-Франківська','Київська','Кіровоградська',
-  'Луганська','Львівська','Миколаївська','Одеська','Полтавська','Рівненська',
-  'Сумська','Тернопільська','Харківська','Херсонська','Хмельницька',
+  'Закарпатська','Запорізька','Івано-Франківська','Київська','Київ (місто)',
+  'Кіровоградська','Луганська','Львівська','Миколаївська','Одеська','Полтавська',
+  'Рівненська','Сумська','Тернопільська','Харківська','Херсонська','Хмельницька',
   'Черкаська','Чернівецька','Чернігівська',
 ];
+
+function oblastLabel(o: string): string {
+  if (o === 'Київ (місто)') return 'місто Київ';
+  return `${o}ська область`;
+}
 
 interface Settings {
   theme: 'dark' | 'light';
@@ -168,7 +173,7 @@ export default function ProfileClient() {
             <SettingRow
               icon={<IconCircle color="bg-blue-500/20"><svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg></IconCircle>}
               label="Регіон"
-              value={s.region}
+              value={oblastLabel(s.region)}
               onPress={() => setShowRegion(true)}
             />
             <SettingRow
@@ -261,7 +266,7 @@ export default function ProfileClient() {
               className="flex items-center justify-between w-full px-5 py-3.5 border-b border-white/5 last:border-0"
             >
               <span className={`text-base ${s.region === o ? 'text-blue-400 font-semibold' : 'text-text-1'}`}>
-                {o}ська область
+                {oblastLabel(o)}
               </span>
               {s.region === o && (
                 <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
