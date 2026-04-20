@@ -25,6 +25,7 @@ import {
 import { useAppStore } from '@/lib/store';
 import { UkraineAlarmMap } from '@/components/UkraineAlarmMap';
 import { UKRAINE_OBLASTS } from '@/constants/ukraine-map';
+import { KYIV_OBLAST_UID } from '@/constants/api';
 import { Typography } from '@/constants/typography';
 import { Space, Radius, Shadow } from '@/constants/spacing';
 import { useShimmer } from '@/hooks/useShimmer';
@@ -98,8 +99,26 @@ export default function AlarmsScreen() {
 
   const alarms = useMemo(() => rawAlarms ?? FALLBACK_ALARMS, [rawAlarms]);
 
+  const NONE = '__none__';
+  const isNone = prefs.watchedOblasts.length === 1 && prefs.watchedOblasts[0] === NONE;
+  const primaryId =
+    !isNone && prefs.watchedOblasts.length === 1 ? prefs.watchedOblasts[0] : KYIV_OBLAST_UID;
+  const primaryOblast = UKRAINE_OBLASTS.find((o) => o.id === primaryId) ?? null;
+  const primaryStatus = useMemo(
+    () =>
+      primaryOblast
+        ? alarms.find(
+            (a) =>
+              a.oblast_name === primaryOblast.nameUk ||
+              a.oblast_name.includes(primaryOblast.nameMatch),
+          ) ?? null
+        : null,
+    [alarms, primaryOblast],
+  );
+
   const activeAlarms = alarms.filter((a) => a.is_active);
   const activeCount = activeAlarms.length;
+  const statusActive = primaryStatus?.is_active ?? false;
   const pulseOpacity = usePulse(activeCount > 0);
   const _isDark = useIsDark();
   const { top: safeTop } = useSafeAreaInsets();
@@ -227,42 +246,46 @@ export default function AlarmsScreen() {
             s.statusShell,
             {
               backgroundColor: C.surface,
-              borderColor: activeCount > 0 ? C.dangerBorder : C.surfaceBorder,
+              borderColor: statusActive ? C.dangerBorder : C.surfaceBorder,
             },
           ]}
         >
           <View
-            style={[s.statusCore, { backgroundColor: activeCount > 0 ? C.dangerDim : C.safeDim }]}
+            style={[s.statusCore, { backgroundColor: statusActive ? C.dangerDim : C.safeDim }]}
           >
             <View
               style={[
                 s.statusEyebrow,
-                { backgroundColor: (activeCount > 0 ? C.danger : C.safe) + '18' },
+                { backgroundColor: (statusActive ? C.danger : C.safe) + '18' },
               ]}
             >
               <Animated.View
                 style={[
                   s.eyebrowDot,
-                  { backgroundColor: activeCount > 0 ? C.danger : C.safe, opacity: pulseOpacity },
+                  { backgroundColor: statusActive ? C.danger : C.safe, opacity: pulseOpacity },
                 ]}
               />
-              <Text style={[s.eyebrowText, { color: activeCount > 0 ? C.danger : C.safe }]}>
-                {activeCount > 0 ? 'АКТИВНА ТРИВОГА' : 'ЗАРАЗ СПОКІЙНО'}
+              <Text style={[s.eyebrowText, { color: statusActive ? C.danger : C.safe }]}>
+                {statusActive ? 'АКТИВНА ТРИВОГА' : 'ЗАРАЗ СПОКІЙНО'}
               </Text>
             </View>
 
-            {activeCount === 0 ? (
+            {primaryOblast && (
+              <Text style={[s.statusOblastLabel, { color: statusActive ? C.danger : C.textMuted }]}>
+                {primaryOblast.nameUk.toUpperCase()}
+              </Text>
+            )}
+
+            {!statusActive ? (
               <Text style={[s.statusMain, { color: C.textPrimary }]}>Загроз не виявлено</Text>
             ) : (
-              <>
-                <Text style={[s.statusMain, { color: C.danger }]}>
-                  {activeCount}{' '}
-                  {activeCount === 1 ? 'область' : activeCount < 5 ? 'ості' : 'областей'}
-                </Text>
-                <Text style={[s.statusSub, { color: C.textSecondary }]} numberOfLines={3}>
-                  {activeAlarms.map((a) => a.oblast_name).join(' · ')}
-                </Text>
-              </>
+              <Text style={[s.statusMain, { color: C.danger }]}>Тривога оголошена</Text>
+            )}
+
+            {primaryStatus?.started_at && statusActive && (
+              <Text style={[s.statusSub, { color: C.textSecondary }]}>
+                З {fmtTime(primaryStatus.started_at)}
+              </Text>
             )}
 
             <Text style={[s.statusUpdated, { color: C.textMuted }]}>
@@ -422,6 +445,7 @@ const s = StyleSheet.create({
   },
   eyebrowDot: { width: 6, height: 6, borderRadius: 3 },
   eyebrowText: { fontSize: 10, fontWeight: '700', letterSpacing: 1.0 },
+  statusOblastLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.0, marginBottom: 2 },
   statusMain: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
   statusSub: { fontSize: 13, lineHeight: 20 },
   statusUpdated: { fontSize: 11, marginTop: 4 },
