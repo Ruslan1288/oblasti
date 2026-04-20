@@ -34,7 +34,7 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
     <button
       onClick={onToggle}
-      className={`w-12 h-7 rounded-full transition-colors relative shrink-0 ${on ? 'bg-blue-500' : 'bg-[#3A3A3C]'}`}
+      className={`w-12 h-7 rounded-full transition-colors relative shrink-0 ${on ? 'bg-blue-500' : 'bg-border-ui'}`}
     >
       <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
     </button>
@@ -45,11 +45,11 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative w-full sm:max-w-sm bg-[#1C1C1E] rounded-t-3xl sm:rounded-3xl max-h-[80vh] flex flex-col">
+      <div className="relative w-full sm:max-w-sm bg-surface rounded-t-3xl sm:rounded-3xl max-h-[80vh] flex flex-col">
         <div className="flex items-center justify-between px-5 pt-5 pb-4 shrink-0">
-          <h2 className="text-lg font-semibold text-white">{title}</h2>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-[#3A3A3C] flex items-center justify-center">
-            <svg className="w-4 h-4 text-[#8E8E93]" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+          <h2 className="text-lg font-semibold text-text-1">{title}</h2>
+          <button onClick={onClose} className="w-8 h-8 rounded-full bg-border-ui flex items-center justify-center">
+            <svg className="w-4 h-4 text-text-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -80,10 +80,10 @@ function SettingRow({
       className="flex items-center gap-3 px-4 py-3.5 w-full text-left"
     >
       {icon}
-      <span className="flex-1 text-sm text-white">{label}</span>
-      {value && <span className="text-sm text-[#8E8E93] mr-1">{value}</span>}
+      <span className="flex-1 text-sm text-text-1">{label}</span>
+      {value && <span className="text-sm text-text-3 mr-1">{value}</span>}
       {chevron && onPress && (
-        <svg className="w-4 h-4 text-[#636366] shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+        <svg className="w-4 h-4 text-text-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
         </svg>
       )}
@@ -113,6 +113,10 @@ export default function ProfileClient() {
       const next = { ...prev, [key]: val };
       localStorage.setItem('app_settings', JSON.stringify(next));
       if (key === 'outageGroup') localStorage.setItem('outage_group', val as string);
+      if (key === 'theme') {
+        if (val === 'light') document.documentElement.classList.remove('dark');
+        else document.documentElement.classList.add('dark');
+      }
       return next;
     });
   }
@@ -124,21 +128,21 @@ export default function ProfileClient() {
 
       {/* ── ЗОВНІШНІЙ ВИГЛЯД ── */}
       <section>
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8E8E93] px-1 mb-2">Зовнішній вигляд</p>
-        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-          <div className="rounded-[20px] bg-[#141414] px-4 py-3.5 flex items-center gap-3">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-text-3 px-1 mb-2">Зовнішній вигляд</p>
+        <div className="rounded-3xl bg-surface p-[5px] border border-border-ui">
+          <div className="rounded-[20px] bg-surface-2 px-4 py-3.5 flex items-center gap-3">
             <IconCircle color="bg-yellow-500/20">
               <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.592-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.592z" />
               </svg>
             </IconCircle>
-            <span className="flex-1 text-sm text-white">{s.theme === 'light' ? 'Світла тема' : 'Темна тема'}</span>
-            <div className="flex bg-[#2C2C2E] rounded-xl p-1 gap-1">
+            <span className="flex-1 text-sm text-text-1">{s.theme === 'light' ? 'Світла тема' : 'Темна тема'}</span>
+            <div className="flex bg-surface-3 rounded-xl p-1 gap-1">
               <button
                 onClick={() => update('theme', 'light')}
                 className={`w-9 h-8 rounded-lg flex items-center justify-center transition-colors ${s.theme === 'light' ? 'bg-blue-500' : ''}`}
               >
-                <svg className={`w-4 h-4 ${s.theme === 'light' ? 'text-white' : 'text-[#8E8E93]'}`} fill="currentColor" viewBox="0 0 24 24">
+                <svg className={`w-4 h-4 ${s.theme === 'light' ? 'text-text-1' : 'text-text-3'}`} fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.592-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.592z" />
                 </svg>
               </button>
@@ -146,7 +150,7 @@ export default function ProfileClient() {
                 onClick={() => update('theme', 'dark')}
                 className={`w-9 h-8 rounded-lg flex items-center justify-center transition-colors ${s.theme === 'dark' ? 'bg-blue-500' : ''}`}
               >
-                <svg className={`w-4 h-4 ${s.theme === 'dark' ? 'text-white' : 'text-[#8E8E93]'}`} fill="currentColor" viewBox="0 0 24 24">
+                <svg className={`w-4 h-4 ${s.theme === 'dark' ? 'text-text-1' : 'text-text-3'}`} fill="currentColor" viewBox="0 0 24 24">
                   <path fillRule="evenodd" d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z" clipRule="evenodd" />
                 </svg>
               </button>
@@ -157,9 +161,9 @@ export default function ProfileClient() {
 
       {/* ── МІЙ РЕГІОН ── */}
       <section>
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8E8E93] px-1 mb-2">Мій регіон</p>
-        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-          <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-text-3 px-1 mb-2">Мій регіон</p>
+        <div className="rounded-3xl bg-surface p-[5px] border border-border-ui">
+          <div className="rounded-[20px] bg-surface-2 divide-y divide-black/5 dark:divide-white/5">
             <SettingRow
               icon={<IconCircle color="bg-blue-500/20"><svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg></IconCircle>}
               label="Регіон"
@@ -178,9 +182,9 @@ export default function ProfileClient() {
 
       {/* ── СПОВІЩЕННЯ ── */}
       <section>
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8E8E93] px-1 mb-2">Сповіщення</p>
-        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-          <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-text-3 px-1 mb-2">Сповіщення</p>
+        <div className="rounded-3xl bg-surface p-[5px] border border-border-ui">
+          <div className="rounded-[20px] bg-surface-2 divide-y divide-black/5 dark:divide-white/5">
             {[
               {
                 key: 'notifyAlarm' as const,
@@ -204,8 +208,8 @@ export default function ProfileClient() {
               <div key={key} className="flex items-center gap-3 px-4 py-3.5">
                 {icon}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white">{label}</p>
-                  <p className="text-xs text-[#636366] mt-0.5">{desc}</p>
+                  <p className="text-sm text-text-1">{label}</p>
+                  <p className="text-xs text-text-4 mt-0.5">{desc}</p>
                 </div>
                 <Toggle on={s[key] as boolean} onToggle={() => update(key, !s[key])} />
               </div>
@@ -216,9 +220,9 @@ export default function ProfileClient() {
 
       {/* ── ПРО ЗАСТОСУНОК ── */}
       <section>
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8E8E93] px-1 mb-2">Про застосунок</p>
-        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C]">
-          <div className="rounded-[20px] bg-[#141414] divide-y divide-white/5">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-text-3 px-1 mb-2">Про застосунок</p>
+        <div className="rounded-3xl bg-surface p-[5px] border border-border-ui">
+          <div className="rounded-[20px] bg-surface-2 divide-y divide-black/5 dark:divide-white/5">
             <SettingRow
               chevron={false}
               icon={<IconCircle color="bg-blue-500/20"><svg className="w-5 h-5 text-blue-400" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm8.706-1.442c1.146-.573 2.437.463 2.126 1.706l-.709 2.836.042-.02a.75.75 0 01.67 1.34l-.04.022c-1.147.573-2.438-.463-2.127-1.706l.71-2.836-.042.02a.75.75 0 11-.671-1.34l.041-.022zM12 9a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd"/></svg></IconCircle>}
@@ -226,7 +230,7 @@ export default function ProfileClient() {
               value="1.0.0"
             />
             <SettingRow
-              icon={<IconCircle color="bg-[#3A3A3C]"><svg className="w-5 h-5 text-[#8E8E93]" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></IconCircle>}
+              icon={<IconCircle color="bg-border-ui"><svg className="w-5 h-5 text-text-3" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></IconCircle>}
               label="Змінити регіон"
               onPress={() => setShowRegion(true)}
             />
@@ -241,7 +245,7 @@ export default function ProfileClient() {
       </section>
 
       {/* ── ДЖЕРЕЛА ДАНИХ ── */}
-      <p className="text-xs text-[#636366] px-1 pb-2">
+      <p className="text-xs text-text-4 px-1 pb-2">
         Дані про тривоги надаються alerts.in.ua. Погода — Open-Meteo.
       </p>
 
@@ -254,7 +258,7 @@ export default function ProfileClient() {
               onClick={() => { update('region', o); setShowRegion(false); }}
               className="flex items-center justify-between w-full px-5 py-3.5 border-b border-white/5 last:border-0"
             >
-              <span className={`text-base ${s.region === o ? 'text-blue-400 font-semibold' : 'text-white'}`}>
+              <span className={`text-base ${s.region === o ? 'text-blue-400 font-semibold' : 'text-text-1'}`}>
                 {o}ська область
               </span>
               {s.region === o && (
@@ -271,13 +275,13 @@ export default function ProfileClient() {
       {showGroup && (
         <Modal title="Група відключень" onClose={() => setShowGroup(false)}>
           <div className="px-5 pt-2">
-            <p className="text-xs text-[#8E8E93] mb-4">Виберіть вашу групу відключень</p>
+            <p className="text-xs text-text-3 mb-4">Виберіть вашу групу відключень</p>
             <div className="grid grid-cols-3 gap-2 mb-4">
               {CITY_GROUPS.map((g) => (
                 <button
                   key={g}
                   onClick={() => { update('outageGroup', g); setShowGroup(false); }}
-                  className={`py-3 rounded-2xl text-sm font-semibold transition-colors ${s.outageGroup === g ? 'bg-blue-500 text-white' : 'bg-[#2C2C2E] text-[#8E8E93]'}`}
+                  className={`py-3 rounded-2xl text-sm font-semibold transition-colors ${s.outageGroup === g ? 'bg-blue-500 text-text-1' : 'bg-surface-3 text-text-3'}`}
                 >
                   {g}
                 </button>

@@ -46,7 +46,7 @@ export default function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#1C1C1E]/90 backdrop-blur-xl border-t border-white/10">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-border-ui/30">
       <div className="max-w-2xl mx-auto flex">
         {TABS.map((tab) => {
           const active = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href);
@@ -54,7 +54,7 @@ export default function BottomNav() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex-1 flex flex-col items-center gap-1 py-3 transition-colors ${active ? 'text-blue-400' : 'text-[#636366]'}`}
+              className={`flex-1 flex flex-col items-center gap-1 py-3 transition-colors ${active ? 'text-blue-400' : 'text-text-4'}`}
             >
               {tab.icon(active)}
               <span className="text-[10px] font-medium">{tab.label}</span>

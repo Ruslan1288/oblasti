@@ -1,26 +1,69 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
+/* ── Light (default) ── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg:        #F2F2F7;
+  --surface:   #FFFFFF;
+  --surface-2: #F9F9F9;
+  --surface-3: #EFEFEF;
+  --border:    #E5E5EA;
+  --text-1:    #1C1C1E;
+  --text-2:    #48484A;
+  --text-3:    #6C6C70;
+  --text-4:    #8E8E93;
+
+  --alarm-outer-bg:     #FEF2F2;
+  --alarm-outer-border: #FECACA;
+  --alarm-inner-bg:     #FEE2E2;
+  --safe-outer-bg:      #F0FDF4;
+  --safe-outer-border:  #BBF7D0;
+  --safe-inner-bg:      #DCFCE7;
+}
+
+/* ── Dark ── */
+.dark {
+  --bg:        #0A0A0A;
+  --surface:   #1C1C1E;
+  --surface-2: #141414;
+  --surface-3: #2C2C2E;
+  --border:    #3A3A3C;
+  --text-1:    #FFFFFF;
+  --text-2:    #AEAEB2;
+  --text-3:    #8E8E93;
+  --text-4:    #636366;
+
+  --alarm-outer-bg:     #2D0F0D;
+  --alarm-outer-border: #5C1A17;
+  --alarm-inner-bg:     #3A1510;
+  --safe-outer-bg:      #0D2B14;
+  --safe-outer-border:  #1A5C2A;
+  --safe-inner-bg:      #112218;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg);
+  --color-surface:    var(--surface);
+  --color-surface-2:  var(--surface-2);
+  --color-surface-3:  var(--surface-3);
+  --color-border-ui:  var(--border);
+  --color-text-1:     var(--text-1);
+  --color-text-2:     var(--text-2);
+  --color-text-3:     var(--text-3);
+  --color-text-4:     var(--text-4);
+
+  --color-alarm-outer:  var(--alarm-outer-bg);
+  --color-alarm-border: var(--alarm-outer-border);
+  --color-alarm-inner:  var(--alarm-inner-bg);
+  --color-safe-outer:   var(--safe-outer-bg);
+  --color-safe-border:  var(--safe-outer-border);
+  --color-safe-inner:   var(--safe-inner-bg);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text-1);
 }

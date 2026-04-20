@@ -49,13 +49,13 @@ export default async function AlarmsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0A0A0A] text-white pb-24">
+    <main className="min-h-screen bg-background text-text-1 pb-24">
       <AutoRefresh intervalMs={15_000} />
       <div className="max-w-2xl mx-auto px-4 pt-14">
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#8E8E93] mb-1">Тривоги</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-text-3 mb-1">Тривоги</p>
             <h1 className="text-[32px] font-bold tracking-tight leading-tight">Повітряна тривога</h1>
           </div>
           <div className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 border mt-2 ${activeCount > 0 ? 'bg-red-500/10 border-red-500/30' : 'bg-green-500/10 border-green-500/30'}`}>
@@ -73,8 +73,8 @@ export default async function AlarmsPage() {
         <AlarmsClient regions={regions} events={events} districts={districts} />
 
         {/* Status block — Double Bezel */}
-        <div className={`rounded-3xl p-[5px] border mb-4 ${activeCount > 0 ? 'bg-[#2D0F0D] border-[#5C1A17]' : 'bg-[#0D2B14] border-[#1A5C2A]'}`}>
-          <div className={`rounded-[20px] px-5 py-4 ${activeCount > 0 ? 'bg-[#3A1510]' : 'bg-[#112218]'}`}>
+        <div className={`rounded-3xl p-[5px] border mb-4 ${activeCount > 0 ? 'bg-alarm-outer border-alarm-border' : 'bg-safe-outer border-safe-border'}`}>
+          <div className={`rounded-[20px] px-5 py-4 ${activeCount > 0 ? 'bg-alarm-inner' : 'bg-safe-inner'}`}>
             <div className="flex items-center gap-2 mb-2">
               <span className="relative flex h-2 w-2 shrink-0">
                 {activeCount > 0 && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />}
@@ -90,9 +90,9 @@ export default async function AlarmsPage() {
                 : 'Загроз не виявлено'}
             </p>
             {activeCount > 0 && (
-              <p className="text-sm text-[#AEAEB2] mb-1">{active.map((r) => r.oblast_name).join(' · ')}</p>
+              <p className="text-sm text-text-2 mb-1">{active.map((r) => r.oblast_name).join(' · ')}</p>
             )}
-            <p className="text-xs text-[#636366]">Оновлено {formatUpdated(updatedAt)}</p>
+            <p className="text-xs text-text-4">Оновлено {formatUpdated(updatedAt)}</p>
           </div>
         </div>
 
@@ -100,11 +100,11 @@ export default async function AlarmsPage() {
         {historyRows.length > 0 && (
           <section>
             <div className="flex items-center gap-3 my-4">
-              <div className="flex-1 h-px bg-[#3A3A3C]" />
-              <span className="text-xs text-[#8E8E93] font-medium">Історія</span>
-              <div className="flex-1 h-px bg-[#3A3A3C]" />
+              <div className="flex-1 h-px bg-border-ui" />
+              <span className="text-xs text-text-3 font-medium">Історія</span>
+              <div className="flex-1 h-px bg-border-ui" />
             </div>
-            <div className="rounded-3xl bg-[#1C1C1E] border border-[#3A3A3C] overflow-hidden divide-y divide-white/5">
+            <div className="rounded-3xl bg-surface border border-border-ui overflow-hidden divide-y divide-black/5 dark:divide-white/5">
               {historyRows.map((row, i) => (
                 <div key={i} className="flex items-start gap-3 px-4 py-3">
                   <div className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${row.type === 'alarm' ? 'bg-red-500/20' : 'bg-green-500/20'}`}>
@@ -119,8 +119,8 @@ export default async function AlarmsPage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-[#8E8E93] mb-0.5">{row.time}</p>
-                    <p className="text-sm text-white leading-snug">{row.oblasts.join(', ')}</p>
+                    <p className="text-xs text-text-3 mb-0.5">{row.time}</p>
+                    <p className="text-sm text-text-1 leading-snug">{row.oblasts.join(', ')}</p>
                   </div>
                 </div>
               ))}

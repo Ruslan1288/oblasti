@@ -84,20 +84,20 @@ export default async function HomePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0A0A0A] text-white pb-24">
+    <main className="min-h-screen bg-background text-text-1 pb-24">
       <AutoRefresh intervalMs={15_000} />
       <div className="max-w-2xl mx-auto px-4 pt-14">
         {/* Date/time header */}
         <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#8E8E93] mb-0.5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-text-3 mb-0.5">
             {weekday}, {date}
           </p>
           <h1 className="text-[40px] font-bold tracking-tight leading-none tabular-nums">{time}</h1>
         </div>
 
         {/* Alarm status card */}
-        <div className={`rounded-3xl p-[5px] border mb-4 ${activeCount > 0 ? 'bg-[#2D0F0D] border-[#5C1A17]' : 'bg-[#0D2B14] border-[#1A5C2A]'}`}>
-          <div className={`rounded-[20px] px-5 py-4 ${activeCount > 0 ? 'bg-[#3A1510]' : 'bg-[#112218]'}`}>
+        <div className={`rounded-3xl p-[5px] border mb-4 ${activeCount > 0 ? 'bg-alarm-outer border-alarm-border' : 'bg-safe-outer border-safe-border'}`}>
+          <div className={`rounded-[20px] px-5 py-4 ${activeCount > 0 ? 'bg-alarm-inner' : 'bg-safe-inner'}`}>
             <div className="flex items-center gap-2 mb-3">
               <span className="relative flex h-2 w-2 shrink-0">
                 {activeCount > 0 && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />}
@@ -111,9 +111,9 @@ export default async function HomePage() {
               {activeCount > 0 ? `${activeCount} ${activeCount === 1 ? 'область' : activeCount < 5 ? 'області' : 'областей'}` : 'Загроз не виявлено'}
             </p>
             {activeCount > 0 && (
-              <p className="text-sm text-[#AEAEB2] mb-1">{active.map((r) => r.oblast_name).join(' · ')}</p>
+              <p className="text-sm text-text-2 mb-1">{active.map((r) => r.oblast_name).join(' · ')}</p>
             )}
-            <p className="text-xs text-[#636366]">Оновлено {formatUpdated(updatedAt)}</p>
+            <p className="text-xs text-text-4">Оновлено {formatUpdated(updatedAt)}</p>
           </div>
         </div>
 
@@ -134,18 +134,18 @@ export default async function HomePage() {
 
         {/* Weather widget */}
         {weather && (
-          <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C] mb-4">
-            <div className="rounded-[20px] bg-[#141414] px-5 py-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#8E8E93] mb-3">Погода · Київ</p>
+          <div className="rounded-3xl bg-surface p-[5px] border border-border-ui mb-4">
+            <div className="rounded-[20px] bg-surface-2 px-5 py-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-text-3 mb-3">Погода · Київ</p>
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-4xl font-bold">{weather.temperature}°</p>
-                  <p className="text-sm text-[#8E8E93] mt-0.5">Відчувається як {weather.apparentTemperature}°</p>
-                  <p className="text-sm text-white mt-1">{WEATHER_LABELS[weather.weatherCode] ?? 'Невідомо'}</p>
+                  <p className="text-sm text-text-3 mt-0.5">Відчувається як {weather.apparentTemperature}°</p>
+                  <p className="text-sm text-text-1 mt-1">{WEATHER_LABELS[weather.weatherCode] ?? 'Невідомо'}</p>
                 </div>
                 <span className="text-5xl">{WEATHER_ICONS[weather.weatherCode] ?? '🌡️'}</span>
               </div>
-              <div className="flex items-center gap-4 mt-3 text-xs text-[#636366]">
+              <div className="flex items-center gap-4 mt-3 text-xs text-text-4">
                 <span>💨 {weather.windSpeed} км/год</span>
                 <span>💧 {weather.humidity}%</span>
               </div>
@@ -156,8 +156,8 @@ export default async function HomePage() {
         {/* Events history — individual rows */}
         {Object.entries(grouped).map(([dateLabel, dateRows]) => (
           <section key={dateLabel} className="mb-4">
-            <p className="text-xs font-semibold text-[#8E8E93] uppercase tracking-widest mb-2 px-1">{dateLabel}</p>
-            <div className="rounded-3xl bg-[#1C1C1E] border border-[#3A3A3C] overflow-hidden divide-y divide-white/5">
+            <p className="text-xs font-semibold text-text-3 uppercase tracking-widest mb-2 px-1">{dateLabel}</p>
+            <div className="rounded-3xl bg-surface border border-border-ui overflow-hidden divide-y divide-black/5 dark:divide-white/5">
               {dateRows.map((row, i) => (
                 <div key={i} className="flex items-center gap-3 px-4 py-3">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${row.type === 'alarm' ? 'bg-red-500/20' : 'bg-green-500/20'}`}>
@@ -172,10 +172,10 @@ export default async function HomePage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-white">{row.type === 'alarm' ? 'Тривога' : 'Відбій'}</p>
-                    <p className="text-xs text-[#8E8E93] truncate">{row.oblast}</p>
+                    <p className="text-sm font-semibold text-text-1">{row.type === 'alarm' ? 'Тривога' : 'Відбій'}</p>
+                    <p className="text-xs text-text-3 truncate">{row.oblast}</p>
                   </div>
-                  <span className="text-xs text-[#636366] shrink-0">{row.time}</span>
+                  <span className="text-xs text-text-4 shrink-0">{row.time}</span>
                 </div>
               ))}
             </div>
