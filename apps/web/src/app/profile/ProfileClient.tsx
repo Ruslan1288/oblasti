@@ -35,9 +35,9 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
     <button
       onClick={onToggle}
-      className={`w-12 h-7 rounded-full transition-colors relative shrink-0 ${on ? 'bg-blue-500' : 'bg-border-ui'}`}
+      className={`w-12 h-7 rounded-full transition-colors relative shrink-0 overflow-hidden ${on ? 'bg-blue-500' : 'bg-border-ui'}`}
     >
-      <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
+      <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`} />
     </button>
   );
 }

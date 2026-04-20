@@ -42,7 +42,7 @@ export default function WebPushSubscriber({ region }: { region: string }) {
 
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(key).buffer as ArrayBuffer,
+        applicationServerKey: urlBase64ToUint8Array(key) as unknown as BufferSource,
       });
 
       await fetch(`${API.alarm}/v1/webpush/subscribe`, {
@@ -96,9 +96,9 @@ export default function WebPushSubscriber({ region }: { region: string }) {
         <button
           onClick={state === 'subscribed' ? unsubscribe : subscribe}
           disabled={state === 'loading'}
-          className={`w-12 h-7 rounded-full transition-colors relative shrink-0 ${state === 'subscribed' ? 'bg-blue-500' : 'bg-border-ui'} disabled:opacity-50`}
+          className={`w-12 h-7 rounded-full transition-colors relative shrink-0 overflow-hidden ${state === 'subscribed' ? 'bg-blue-500' : 'bg-border-ui'} disabled:opacity-50`}
         >
-          <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${state === 'subscribed' ? 'translate-x-5' : 'translate-x-0.5'}`} />
+          <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${state === 'subscribed' ? 'translate-x-5' : 'translate-x-0'}`} />
         </button>
       )}
     </div>
