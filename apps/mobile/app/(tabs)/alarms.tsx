@@ -56,7 +56,13 @@ function NotificationsSheet({ visible, onClose }: { visible: boolean; onClose: (
     setWatchedOblasts(next);
     if (noRegions) setNotifyAlarm(false);
     else if (!prefs.notifyAlarm) setNotifyAlarm(true);
-    requestPermissionsAndRegister(noRegions ? [] : next).catch((e) => {
+    // Конвертуємо friendly ID → nameUk.toLowerCase(), щоб співпадати з тим,
+    // що бекенд отримує від alerts.in.ua (OblastTitle у нижньому регістрі).
+    const oblastKeys = (noRegions ? [] : next).map((id) => {
+      const oblast = UKRAINE_OBLASTS.find((o) => o.id === id);
+      return oblast ? oblast.nameUk.toLowerCase() : id;
+    });
+    requestPermissionsAndRegister(oblastKeys).catch((e) => {
       console.warn('[push] register flow failed:', e);
     });
   };

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -67,9 +68,15 @@ func (s *Store) Unregister(ctx context.Context, token string) error {
 }
 
 // GetTokensForOblast повертає всі токени, які мають отримати push для даного регіону:
-// tokens:all (підписані на всі) + tokens:oblast:{uid} (підписані на цей конкретний).
-func (s *Store) GetTokensForOblast(ctx context.Context, oblastUID string) ([]string, error) {
-	result, err := s.rdb.SUnion(ctx, "tokens:all", oblastKey(oblastUID)).Result()
+// tokens:all + tokens:oblast:{uid} + tokens:oblast:{lowerTitle}
+// Третій ключ потрібен для сумісності з мобільним клієнтом, який реєструє токени
+// по нормалізованій назві (наприклад, "луганська") замість числового uid ("16").
+func (s *Store) GetTokensForOblast(ctx context.Context, oblastUID, oblastTitle string) ([]string, error) {
+	keys := []string{"tokens:all", oblastKey(oblastUID)}
+	if oblastTitle != "" {
+		keys = append(keys, oblastKey(strings.ToLower(oblastTitle)))
+	}
+	result, err := s.rdb.SUnion(ctx, keys...).Result()
 	if err != nil {
 		return nil, fmt.Errorf("sunion tokens for %s: %w", oblastUID, err)
 	}

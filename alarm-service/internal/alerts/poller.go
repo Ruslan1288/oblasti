@@ -218,7 +218,7 @@ func (p *Poller) sendPush(ctx context.Context, t transition) {
 		"screen":     "alarm",
 	}
 
-	deviceTokens, err := p.tokenStore.GetTokensForOblast(ctx, t.status.OblastUID)
+	deviceTokens, err := p.tokenStore.GetTokensForOblast(ctx, t.status.OblastUID, t.status.OblastTitle)
 	if err != nil {
 		p.log.Error("get tokens for oblast failed",
 			zap.String("oblast_uid", t.status.OblastUID),
