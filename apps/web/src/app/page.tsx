@@ -1,5 +1,6 @@
 import { fetchAlarms, fetchAlarmEvents, fetchWeather, fetchCurfews } from '@/lib/api';
 import { AutoRefresh } from '@/components/AutoRefresh';
+import { RegionAlarmCard } from '@/components/RegionAlarmCard';
 
 export const revalidate = 15;
 
@@ -58,8 +59,6 @@ export default async function HomePage() {
 
   const activeCurfew = Array.isArray(curfews) ? (curfews.find((c) => c.is_active) ?? null) : null;
 
-  const active = regions.filter((r) => r.is_active);
-  const activeCount = active.length;
   const updatedAt = new Date().toISOString();
   const { weekday, date, time } = formatDayHeader();
 
@@ -95,27 +94,8 @@ export default async function HomePage() {
           <h1 className="text-[40px] font-bold tracking-tight leading-none tabular-nums">{time}</h1>
         </div>
 
-        {/* Alarm status card */}
-        <div className={`rounded-3xl p-[5px] border mb-4 ${activeCount > 0 ? 'bg-alarm-outer border-alarm-border' : 'bg-safe-outer border-safe-border'}`}>
-          <div className={`rounded-[20px] px-5 py-4 ${activeCount > 0 ? 'bg-alarm-inner' : 'bg-safe-inner'}`}>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="relative flex h-2 w-2 shrink-0">
-                {activeCount > 0 && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />}
-                <span className={`relative inline-flex rounded-full h-2 w-2 ${activeCount > 0 ? 'bg-red-500' : 'bg-green-500'}`} />
-              </span>
-              <span className={`text-[11px] font-semibold uppercase tracking-widest ${activeCount > 0 ? 'text-red-400' : 'text-green-400'}`}>
-                {activeCount > 0 ? 'Активна тривога' : 'Зараз спокійно'}
-              </span>
-            </div>
-            <p className={`text-xl font-bold mb-1 ${activeCount > 0 ? 'text-red-300' : 'text-green-300'}`}>
-              {activeCount > 0 ? `${activeCount} ${activeCount === 1 ? 'область' : activeCount < 5 ? 'області' : 'областей'}` : 'Загроз не виявлено'}
-            </p>
-            {activeCount > 0 && (
-              <p className="text-sm text-text-2 mb-1">{active.map((r) => r.oblast_name).join(' · ')}</p>
-            )}
-            <p className="text-xs text-text-4">Оновлено {formatUpdated(updatedAt)}</p>
-          </div>
-        </div>
+        {/* Alarm status card — filtered by selected region */}
+        <RegionAlarmCard regions={regions} updatedAt={updatedAt} />
 
         {/* Curfew banner */}
         {activeCurfew && (() => {
