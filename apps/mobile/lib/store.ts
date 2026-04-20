@@ -80,32 +80,31 @@ export const useAppStore = create<AppState>()(
     {
       name: 'oblasti-prefs-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 1,
-      migrate: (persistedState: unknown, version: number) => {
+      version: 2,
+      // Safe-merge pattern: new fields always get defaults, existing user values are preserved.
+      // When adding new prefs fields: bump version, add the field with its default below.
+      migrate: (persistedState: unknown, _version: number) => {
         const s = (persistedState ?? {}) as Record<string, unknown>;
-        if (version < 1) {
-          // v0 → v1: onboarded, outageSource, outageOblastId, watchedOblasts may be missing
-          const prefs = (s.prefs as Record<string, unknown>) ?? {};
-          return {
-            ...s,
-            prefs: {
-              district: '',
-              outageGroup: '',
-              address: '',
-              notifyAlarm: true,
-              notifyCurfew: true,
-              notifyOutage: true,
-              fcmToken: null,
-              theme: 'light',
-              outageSource: 'oblast',
-              outageOblastId: 'kyiv_oblast',
-              watchedOblasts: [],
-              onboarded: false,
-              ...prefs,
-            },
-          };
-        }
-        return s;
+        const prefs = (s.prefs as Record<string, unknown>) ?? {};
+        return {
+          ...s,
+          prefs: {
+            district: '',
+            outageGroup: '',
+            address: '',
+            notifyAlarm: true,
+            notifyCurfew: true,
+            notifyOutage: true,
+            fcmToken: null,
+            theme: 'light',
+            outageSource: 'oblast',
+            outageOblastId: 'kyiv_oblast',
+            watchedOblasts: [],
+            onboarded: false,
+            // stored values override defaults — user data is always preserved:
+            ...prefs,
+          },
+        };
       },
       partialize: (state) => ({ prefs: state.prefs, alarmHistory: state.alarmHistory }),
     },
