@@ -182,7 +182,7 @@ export async function fetchOutageCity(group: string, date: string): Promise<DayS
   const todayDate = grp.today.date.slice(0, 10);
   const day = todayDate === date ? grp.today : grp.tomorrow;
   const windows: OutageWindow[] = day.slots
-    .filter((s) => s.type === 'Definite' || s.type === 'Possible')
+    .filter((s) => (s.type === 'Definite' || s.type === 'Possible') && typeof s.start === 'number' && typeof s.end === 'number')
     .map((s) => ({
       start_time: minsToTime(s.start),
       end_time: minsToTime(s.end),
