@@ -17,6 +17,7 @@ import (
 	"github.com/oblasti/alarm-service/internal/history"
 	"github.com/oblasti/alarm-service/internal/notify"
 	"github.com/oblasti/alarm-service/internal/tokens"
+	"github.com/oblasti/alarm-service/internal/webpush"
 	"go.uber.org/zap"
 )
 
@@ -50,6 +51,8 @@ func main() {
 		log.Fatal("redis connect", zap.Error(err))
 	}
 	tokenStore := tokens.NewStore(alarmCache.Client())
+	wpStore := webpush.NewStore(alarmCache.Client())
+	wpSender := webpush.NewSender(wpStore, cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject, log)
 
 	// Firebase FCM + Expo routing
 	fcmPusher, err := notify.NewFCMPusher(ctx, cfg.FirebaseCredentialsJSON, log)
@@ -60,14 +63,14 @@ func main() {
 
 	// Alerts poller
 	apiClient := alerts.NewAPIClient(cfg.AlertsAPIBaseURL, cfg.AlertsAPIToken)
-	poller := alerts.NewPoller(apiClient, alarmCache, historyStore, eventsStore, pusher, tokenStore, cfg.AlertsPollInterval, log)
+	poller := alerts.NewPoller(apiClient, alarmCache, historyStore, eventsStore, pusher, tokenStore, wpSender, cfg.AlertsPollInterval, log)
 
 	pollCtx, cancelPoll := context.WithCancel(ctx)
 	defer cancelPoll()
 	go poller.Run(pollCtx)
 
 	// HTTP server
-	router := handler.NewRouter(alarmCache, historyStore, eventsStore, tokenStore, log)
+	router := handler.NewRouter(alarmCache, historyStore, eventsStore, tokenStore, wpStore, cfg.VAPIDPublicKey, log)
 	srv := &http.Server{
 		Addr:         ":" + cfg.HTTPPort,
 		Handler:      router,

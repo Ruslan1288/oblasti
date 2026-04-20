@@ -17,6 +17,9 @@ type Config struct {
 	FirebaseCredentialsJSON string        `envconfig:"FIREBASE_CREDENTIALS_JSON" required:"true"`
 	HTTPPort                string        `envconfig:"HTTP_PORT" default:"8081"`
 	LogLevel                string        `envconfig:"LOG_LEVEL" default:"info"`
+	VAPIDPublicKey          string        `envconfig:"VAPID_PUBLIC_KEY"`
+	VAPIDPrivateKey         string        `envconfig:"VAPID_PRIVATE_KEY"`
+	VAPIDSubject            string        `envconfig:"VAPID_SUBJECT" default:"mailto:admin@oblasti.ua"`
 }
 
 func Load() (*Config, error) {

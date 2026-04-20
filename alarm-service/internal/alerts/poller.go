@@ -11,6 +11,7 @@ import (
 	"github.com/oblasti/alarm-service/internal/model"
 	"github.com/oblasti/alarm-service/internal/notify"
 	"github.com/oblasti/alarm-service/internal/tokens"
+	"github.com/oblasti/alarm-service/internal/webpush"
 	"go.uber.org/zap"
 )
 
@@ -21,6 +22,7 @@ type Poller struct {
 	events     *events.Store
 	pusher     notify.Pusher
 	tokenStore *tokens.Store
+	wpSender   *webpush.Sender
 	interval   time.Duration
 	log        *zap.Logger
 
@@ -29,7 +31,7 @@ type Poller struct {
 }
 
 func NewPoller(client *APIClient, c cache.AlarmCache, h *history.Store, ev *events.Store, pusher notify.Pusher,
-	tokenStore *tokens.Store, interval time.Duration, log *zap.Logger) *Poller {
+	tokenStore *tokens.Store, wpSender *webpush.Sender, interval time.Duration, log *zap.Logger) *Poller {
 	return &Poller{
 		client:     client,
 		cache:      c,
@@ -37,6 +39,7 @@ func NewPoller(client *APIClient, c cache.AlarmCache, h *history.Store, ev *even
 		events:     ev,
 		pusher:     pusher,
 		tokenStore: tokenStore,
+		wpSender:   wpSender,
 		interval:   interval,
 		log:        log,
 		prev:       make(map[string]model.RegionStatus),
@@ -227,8 +230,16 @@ func (p *Poller) sendPush(ctx context.Context, t transition) {
 		return
 	}
 
+	// Web Push (PWA)
+	go p.wpSender.SendToOblast(ctx, t.status.OblastTitle, webpush.Payload{
+		Title: title,
+		Body:  body,
+		Tag:   "alarm-" + t.status.OblastUID,
+		URL:   "/alarms",
+	})
+
 	if len(deviceTokens) == 0 {
-		p.log.Info("no tokens for oblast, skipping push",
+		p.log.Info("no expo tokens for oblast, skipping mobile push",
 			zap.String("oblast", t.status.OblastTitle),
 		)
 		return

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import WebPushSubscriber from '@/components/WebPushSubscriber';
 
 const CITY_GROUPS = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2','6.1','6.2'];
 
@@ -185,6 +186,7 @@ export default function ProfileClient() {
         <p className="text-[11px] font-semibold uppercase tracking-widest text-text-3 px-1 mb-2">Сповіщення</p>
         <div className="rounded-3xl bg-surface p-[5px] border border-border-ui">
           <div className="rounded-[20px] bg-surface-2 divide-y divide-black/5 dark:divide-white/5">
+            <WebPushSubscriber region={s.region} />
             {[
               {
                 key: 'notifyAlarm' as const,
