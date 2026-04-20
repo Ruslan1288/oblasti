@@ -42,7 +42,7 @@ export default function WebPushSubscriber({ region }: { region: string }) {
 
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(key),
+        applicationServerKey: urlBase64ToUint8Array(key).buffer as ArrayBuffer,
       });
 
       await fetch(`${API.alarm}/v1/webpush/subscribe`, {
