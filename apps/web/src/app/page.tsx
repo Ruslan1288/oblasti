@@ -1,5 +1,4 @@
 import { fetchAlarms, fetchAlarmEvents, fetchWeather, fetchCurfews } from '@/lib/api';
-import UkraineAlarmMap from '@/components/UkraineAlarmMap';
 import { AutoRefresh } from '@/components/AutoRefresh';
 
 export const revalidate = 15;
@@ -57,7 +56,7 @@ export default async function HomePage() {
     fetchCurfews().catch(() => []),
   ]);
 
-  const activeCurfew = curfews.find((c) => c.is_active) ?? null;
+  const activeCurfew = Array.isArray(curfews) ? (curfews.find((c) => c.is_active) ?? null) : null;
 
   const active = regions.filter((r) => r.is_active);
   const activeCount = active.length;
@@ -153,13 +152,6 @@ export default async function HomePage() {
             </div>
           </div>
         )}
-
-        {/* Map */}
-        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C] mb-4">
-          <div className="rounded-[20px] bg-[#141414] p-3">
-            <UkraineAlarmMap regions={regions} events={events} />
-          </div>
-        </div>
 
         {/* Events history — individual rows */}
         {Object.entries(grouped).map(([dateLabel, dateRows]) => (

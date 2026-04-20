@@ -10,6 +10,15 @@ export interface RegionStatus {
   is_active: boolean;
 }
 
+export interface DistrictStatus {
+  district_uid: string;
+  district_name: string;
+  oblast_name: string;
+  raion_name?: string;
+  alert_type: string;
+  started_at: string;
+}
+
 export interface OutageWindow {
   start_time: string; // "HH:MM"
   end_time: string;
@@ -79,6 +88,7 @@ export interface AlarmEvent {
 
 export const fetchAlarms = (): Promise<RegionStatus[]> => get<RegionStatus[]>(ENDPOINTS.alarms);
 export const fetchAlarmEvents = (): Promise<AlarmEvent[]> => get<AlarmEvent[]>(`${API.alarm}/v1/alarms/events`);
+export const fetchDistricts = (): Promise<DistrictStatus[]> => get<DistrictStatus[]>(`${API.alarm}/v1/alarms/districts`);
 export const fetchCurfews = (): Promise<Curfew[]> => get<Curfew[]>(ENDPOINTS.curfews);
 export const fetchOutage = (group: string, date: string): Promise<DaySchedule> =>
   get<DaySchedule>(ENDPOINTS.outageSchedule(group, date));
@@ -116,6 +126,46 @@ export async function fetchOutageCity(group: string, date: string): Promise<DayS
         type: s.type === 'Definite' ? 'definite' : 'possible',
       })),
   };
+}
+
+// ── Svitlo-proxy (Kyiv oblast groups 1.1–6.2) ────────────────────────────
+
+const SVITLO_PROXY_URL = 'https://svitlo-proxy.svitlo-proxy.workers.dev';
+
+interface SvitloProxyData {
+  regions: Array<{
+    cpu: string;
+    schedule: Record<string, Record<string, Record<string, number>>>;
+  }>;
+}
+
+function slotsToWindows(slots: Record<string, number>): OutageWindow[] {
+  const times = Object.keys(slots).sort();
+  const windows: OutageWindow[] = [];
+  let start: string | null = null;
+  for (const t of times) {
+    if (slots[t] === 1 && start === null) start = t;
+    else if (slots[t] === 0 && start !== null) {
+      windows.push({ start_time: start, end_time: t, type: 'definite' });
+      start = null;
+    }
+  }
+  if (start !== null) windows.push({ start_time: start, end_time: '24:00', type: 'definite' });
+  return windows;
+}
+
+export async function fetchOutageOblast(group: string, date: string): Promise<DaySchedule> {
+  const res = await fetch(SVITLO_PROXY_URL, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`Svitlo-proxy HTTP ${res.status}`);
+  const data = (await res.json()) as Partial<SvitloProxyData>;
+  if (!Array.isArray(data?.regions)) throw new Error('Svitlo-proxy: unexpected structure');
+  const oblast = data.regions.find((r) => r.cpu === 'kiivska-oblast');
+  if (!oblast) throw new Error('kiivska-oblast not found');
+  const grp = oblast.schedule?.[group];
+  if (!grp) throw new Error(`Group ${group} not found`);
+  const daySlots = grp[date];
+  if (!daySlots) throw new Error(`No data for ${date}`);
+  return { group, date, windows: slotsToWindows(daySlots) };
 }
 
 // ── Weather ───────────────────────────────────────────────────────────────

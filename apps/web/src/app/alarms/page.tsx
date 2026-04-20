@@ -1,6 +1,6 @@
-import { fetchAlarms, fetchAlarmEvents } from '@/lib/api';
-import UkraineAlarmMap from '@/components/UkraineAlarmMap';
+import { fetchAlarms, fetchAlarmEvents, fetchDistricts } from '@/lib/api';
 import { AutoRefresh } from '@/components/AutoRefresh';
+import { AlarmsClient } from './AlarmsClient';
 
 export const revalidate = 15;
 
@@ -18,16 +18,17 @@ function formatTime(iso: string): string {
 }
 
 export default async function AlarmsPage() {
-  const [regions, events] = await Promise.all([
+  const [regions, events, districts] = await Promise.all([
     fetchAlarms().catch(() => []),
     fetchAlarmEvents().catch(() => []),
+    fetchDistricts().catch(() => []),
   ]);
 
   const active = regions.filter((r) => r.is_active);
   const activeCount = active.length;
   const updatedAt = new Date().toISOString();
 
-  // History rows (same clustering logic)
+  // History rows (clustered by time)
   const historyRows: { time: string; oblasts: string[]; type: 'alarm' | 'allclear' }[] = [];
   const seen = new Set<number>();
   for (const ev of events) {
@@ -57,7 +58,6 @@ export default async function AlarmsPage() {
             <p className="text-xs font-semibold uppercase tracking-widest text-[#8E8E93] mb-1">Тривоги</p>
             <h1 className="text-[32px] font-bold tracking-tight leading-tight">Повітряна тривога</h1>
           </div>
-          {/* Badge */}
           <div className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 border mt-2 ${activeCount > 0 ? 'bg-red-500/10 border-red-500/30' : 'bg-green-500/10 border-green-500/30'}`}>
             <span className="relative flex h-2 w-2">
               {activeCount > 0 && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />}
@@ -69,12 +69,8 @@ export default async function AlarmsPage() {
           </div>
         </div>
 
-        {/* Map — Double Bezel */}
-        <div className="rounded-3xl bg-[#1C1C1E] p-[5px] border border-[#3A3A3C] mb-4">
-          <div className="rounded-[20px] bg-[#141414] p-3">
-            <UkraineAlarmMap regions={regions} events={events} />
-          </div>
-        </div>
+        {/* Map + district popup (client) */}
+        <AlarmsClient regions={regions} events={events} districts={districts} />
 
         {/* Status block — Double Bezel */}
         <div className={`rounded-3xl p-[5px] border mb-4 ${activeCount > 0 ? 'bg-[#2D0F0D] border-[#5C1A17]' : 'bg-[#0D2B14] border-[#1A5C2A]'}`}>
