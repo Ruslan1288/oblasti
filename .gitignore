@@ -32,3 +32,4 @@ outage-service/dist/
 .idea/
 .vscode/
 *.swp
+.vercel
