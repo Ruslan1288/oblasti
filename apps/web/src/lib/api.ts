@@ -35,9 +35,9 @@ export interface Curfew {
 // ── Config ───────────────────────────────────────────────────────────────
 
 export const API = {
-  alarm: process.env.NEXT_PUBLIC_ALARM_URL ?? `http://${process.env.NEXT_PUBLIC_API_HOST ?? 'localhost'}:8081`,
-  outage: process.env.NEXT_PUBLIC_OUTAGE_URL ?? `http://${process.env.NEXT_PUBLIC_API_HOST ?? 'localhost'}:8083`,
-  curfew: process.env.NEXT_PUBLIC_CURFEW_URL ?? `http://${process.env.NEXT_PUBLIC_API_HOST ?? 'localhost'}:8084`,
+  alarm: (process.env.NEXT_PUBLIC_ALARM_URL ?? `http://${process.env.NEXT_PUBLIC_API_HOST ?? 'localhost'}:8081`).trim(),
+  outage: (process.env.NEXT_PUBLIC_OUTAGE_URL ?? `http://${process.env.NEXT_PUBLIC_API_HOST ?? 'localhost'}:8083`).trim(),
+  curfew: (process.env.NEXT_PUBLIC_CURFEW_URL ?? `http://${process.env.NEXT_PUBLIC_API_HOST ?? 'localhost'}:8084`).trim(),
 } as const;
 
 const ENDPOINTS = {
