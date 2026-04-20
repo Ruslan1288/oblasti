@@ -28,6 +28,7 @@ import { WelcomeSheet } from '@/components/WelcomeSheet';
 import { usePulse } from '@/hooks/usePulse';
 import { useIsDark } from '@/hooks/useIsDark';
 import { QueryError } from '@/components/QueryError';
+import { EyebrowBadge } from '@/components/EyebrowBadge';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -145,7 +146,7 @@ function AlarmCard({
   }, [isActive]);
 
   const accentColor = isActive ? C.danger : C.safe;
-  const overlayColor = isActive ? 'rgba(255,69,58,0.10)' : 'rgba(50,215,75,0.07)';
+  const overlayColor = isActive ? C.alarmOverlay : C.safeOverlay;
   const startedTime = status?.started_at
     ? new Date(status.started_at).toLocaleTimeString('uk-UA', {
         hour: '2-digit',
@@ -175,14 +176,11 @@ function AlarmCard({
             ) : (
               <View style={{ padding: Space.lg, gap: Space.sm }}>
                 {/* Eyebrow */}
-                <View style={[s.eyebrow, { backgroundColor: accentColor + '20' }]}>
-                  <Animated.View
-                    style={[s.dot, { backgroundColor: accentColor, opacity: pulseOpacity }]}
-                  />
-                  <Text style={[s.eyebrowText, { color: accentColor }]}>
-                    {isActive ? 'ТРИВОГА' : 'СТАТУС ТРИВОГ'}
-                  </Text>
-                </View>
+                <EyebrowBadge
+                  label={isActive ? 'ТРИВОГА' : 'СТАТУС ТРИВОГ'}
+                  color={accentColor}
+                  pulseOpacity={pulseOpacity}
+                />
 
                 {/* Status */}
                 <View style={s.statusRow}>
@@ -392,18 +390,6 @@ const s = StyleSheet.create({
     borderRadius: Radius.xl,
     overflow: 'hidden',
   },
-  eyebrow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    gap: 5,
-    marginBottom: 4,
-  },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  eyebrowText: { fontSize: 10, fontWeight: '700', letterSpacing: 1.0 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   statusTitle: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3 },
   statusSub: { fontSize: 13, marginLeft: 36 },

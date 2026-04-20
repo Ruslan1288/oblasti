@@ -40,10 +40,17 @@ export const DarkColors = {
   inputBg: '#1C1C1E',
   inputBorder: '#3A3A3C',
   overlay: 'rgba(0,0,0,0.75)',
+  overlayLight: 'rgba(0,0,0,0.25)',
 
   ultraThin: 'rgba(28,28,30,0.55)',
   thinMat: 'rgba(28,28,30,0.72)',
   regularMat: 'rgba(28,28,30,0.85)',
+  feather: 'rgba(10,10,10,0.18)',
+  tabBarBorder: 'rgba(255,255,255,0.1)',
+  glassWhite: 'rgba(255,255,255,0.25)',
+
+  alarmOverlay: 'rgba(255,69,58,0.10)',
+  safeOverlay: 'rgba(50,215,75,0.07)',
 } as const;
 
 export const LightColors = {
@@ -88,10 +95,17 @@ export const LightColors = {
   inputBg: '#F9FAFB',
   inputBorder: '#D1D5DB',
   overlay: 'rgba(0,0,0,0.4)',
+  overlayLight: 'rgba(0,0,0,0.25)',
 
   ultraThin: 'rgba(242,242,247,0.55)',
   thinMat: 'rgba(255,255,255,0.72)',
   regularMat: 'rgba(255,255,255,0.85)',
+  feather: 'rgba(242,242,247,0.18)',
+  tabBarBorder: 'rgba(0,0,0,0.1)',
+  glassWhite: 'rgba(255,255,255,0.25)',
+
+  alarmOverlay: 'rgba(255,69,58,0.10)',
+  safeOverlay: 'rgba(50,215,75,0.07)',
 } as const;
 
 export type ThemeColors = {
@@ -127,9 +141,15 @@ export type ThemeColors = {
   inputBg: string;
   inputBorder: string;
   overlay: string;
+  overlayLight: string;
   ultraThin: string;
   thinMat: string;
   regularMat: string;
+  feather: string;
+  tabBarBorder: string;
+  glassWhite: string;
+  alarmOverlay: string;
+  safeOverlay: string;
 };
 export type Theme = 'dark' | 'light';
 

@@ -126,7 +126,7 @@ export function GroupWizard({ onSave }: GroupWizardProps) {
           activeOpacity={0.82}
         >
           <Text style={s.savePillText}>Зберегти групу {selectedGroup}</Text>
-          <View style={s.savePillIcon}>
+          <View style={[s.savePillIcon, { backgroundColor: C.glassWhite }]}>
             <Ionicons name="checkmark" size={14} color={C.blue} />
           </View>
         </TouchableOpacity>
@@ -295,7 +295,7 @@ const s = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },

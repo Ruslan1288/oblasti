@@ -50,12 +50,16 @@ function formatUpdated(iso: string): string {
 }
 
 export default async function HomePage() {
-  const [regions, events, weather, curfews] = await Promise.all([
-    fetchAlarms().catch(() => []),
-    fetchAlarmEvents().catch(() => []),
+  const [regionsResult, eventsResult, weather, curfews] = await Promise.all([
+    fetchAlarms().then((d) => ({ ok: true as const, data: d })).catch(() => ({ ok: false as const })),
+    fetchAlarmEvents().then((d) => ({ ok: true as const, data: d })).catch(() => ({ ok: false as const })),
     fetchWeather().catch(() => null),
     fetchCurfews().catch(() => []),
   ]);
+
+  const alarmsError = !regionsResult.ok;
+  const regions = regionsResult.ok ? regionsResult.data : [];
+  const events = eventsResult.ok ? eventsResult.data : [];
 
   const activeCurfew = Array.isArray(curfews) ? (curfews.find((c) => c.is_active) ?? null) : null;
 
@@ -95,6 +99,14 @@ export default async function HomePage() {
         </div>
 
         {/* Alarm status card — filtered by selected region */}
+        {alarmsError && (
+          <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/25 rounded-2xl px-4 py-3 mb-4 text-sm text-red-400">
+            <svg className="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd" />
+            </svg>
+            Не вдалось завантажити стан тривог. Сторінка оновиться автоматично.
+          </div>
+        )}
         <RegionAlarmCard regions={regions} updatedAt={updatedAt} />
 
         {/* Curfew banner */}

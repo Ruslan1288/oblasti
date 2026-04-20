@@ -18,7 +18,7 @@ export function OblastPopup({ oblastName, districts, onClose }: OblastPopupProps
   const isDark = useIsDark();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity style={s.overlay} activeOpacity={1} onPress={onClose}>
+      <TouchableOpacity style={[s.overlay, { backgroundColor: C.overlayLight }]} activeOpacity={1} onPress={onClose}>
         <BlurView tint={isDark ? 'dark' : 'light'} intensity={40} style={StyleSheet.absoluteFill} />
         <TouchableOpacity
           activeOpacity={1}
@@ -75,7 +75,7 @@ export function OblastPopup({ oblastName, districts, onClose }: OblastPopupProps
 const s = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.25)',
+    backgroundColor: 'transparent',
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },

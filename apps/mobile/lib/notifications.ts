@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { registerPushToken } from './api';
 
@@ -54,9 +55,10 @@ export async function requestPermissionsAndRegister(
   if (finalStatus !== 'granted') return { token: null, error: null };
 
   try {
-    const tokenData = await Notifications.getExpoPushTokenAsync({
-      projectId: 'c782a857-79f7-41ca-8635-3169c8dcb5ed',
-    });
+    const projectId =
+      Constants.expoConfig?.extra?.eas?.projectId ??
+      (Constants.easConfig as { projectId?: string } | undefined)?.projectId;
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
     const token = tokenData.data;
 
     const platform = Platform.OS === 'ios' ? 'ios' : 'android';

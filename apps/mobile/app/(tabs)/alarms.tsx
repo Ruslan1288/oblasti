@@ -34,6 +34,8 @@ import { useIsDark } from '@/hooks/useIsDark';
 import { QueryError } from '@/components/QueryError';
 import { NotificationsSheet } from '@/components/NotificationsSheet';
 import { OblastPopup } from '@/components/OblastPopup';
+import { CardShell } from '@/components/CardShell';
+import { EyebrowBadge } from '@/components/EyebrowBadge';
 
 // ── Fallback data (shown only when API is unavailable) ────────────────────────
 
@@ -241,34 +243,16 @@ export default function AlarmsScreen() {
         <NotificationsSheet visible={notifySheet} onClose={() => setNotifySheet(false)} />
 
         {/* ── Status block — Double-Bezel ── */}
-        <View
-          style={[
-            s.statusShell,
-            {
-              backgroundColor: C.surface,
-              borderColor: statusActive ? C.dangerBorder : C.surfaceBorder,
-            },
-          ]}
+        <CardShell
+          coreColor={statusActive ? C.dangerDim : C.safeDim}
+          borderColor={statusActive ? C.dangerBorder : C.surfaceBorder}
+          style={s.statusShell}
         >
-          <View
-            style={[s.statusCore, { backgroundColor: statusActive ? C.dangerDim : C.safeDim }]}
-          >
-            <View
-              style={[
-                s.statusEyebrow,
-                { backgroundColor: (statusActive ? C.danger : C.safe) + '18' },
-              ]}
-            >
-              <Animated.View
-                style={[
-                  s.eyebrowDot,
-                  { backgroundColor: statusActive ? C.danger : C.safe, opacity: pulseOpacity },
-                ]}
-              />
-              <Text style={[s.eyebrowText, { color: statusActive ? C.danger : C.safe }]}>
-                {statusActive ? 'АКТИВНА ТРИВОГА' : 'ЗАРАЗ СПОКІЙНО'}
-              </Text>
-            </View>
+            <EyebrowBadge
+              label={statusActive ? 'АКТИВНА ТРИВОГА' : 'ЗАРАЗ СПОКІЙНО'}
+              color={statusActive ? C.danger : C.safe}
+              pulseOpacity={pulseOpacity}
+            />
 
             {primaryOblast && (
               <Text style={[s.statusOblastLabel, { color: statusActive ? C.danger : C.textMuted }]}>
@@ -291,8 +275,7 @@ export default function AlarmsScreen() {
             <Text style={[s.statusUpdated, { color: C.textMuted }]}>
               Оновлено {fmtDateTime(new Date())}
             </Text>
-          </View>
-        </View>
+        </CardShell>
 
         {/* ── History timeline — Double-Bezel ── */}
         {apiHistory.length > 0 && (
@@ -421,30 +404,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statusShell: {
-    borderRadius: Radius.xxl,
-    padding: 5,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: Space.xl,
-  },
-  statusCore: {
-    borderRadius: Radius.xl,
-    padding: Space.lg,
-    gap: Space.sm,
-    overflow: 'hidden',
-  },
-  statusEyebrow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    gap: 5,
-    marginBottom: 4,
-  },
-  eyebrowDot: { width: 6, height: 6, borderRadius: 3 },
-  eyebrowText: { fontSize: 10, fontWeight: '700', letterSpacing: 1.0 },
+  statusShell: { marginBottom: Space.xl },
   statusOblastLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1.0, marginBottom: 2 },
   statusMain: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
   statusSub: { fontSize: 13, lineHeight: 20 },

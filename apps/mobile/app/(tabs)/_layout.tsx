@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useRef } from 'react';
 import { useTheme } from '@/hooks/useTheme';
 import { useIsDark } from '@/hooks/useIsDark';
+import { Typography } from '@/constants/typography';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -81,16 +82,14 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarStyle: {
           backgroundColor: 'transparent',
-          borderTopColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+          borderTopColor: C.tabBarBorder,
           borderTopWidth: StyleSheet.hairlineWidth,
           height: Platform.OS === 'ios' ? 83 : 60,
           paddingTop: 8,
           position: 'absolute',
         },
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-          letterSpacing: 0.1,
+          ...Typography.tabLabel,
           marginTop: -2,
         },
         tabBarActiveTintColor: C.tabActive,

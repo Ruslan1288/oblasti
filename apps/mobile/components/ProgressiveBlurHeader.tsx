@@ -31,7 +31,7 @@ export function ProgressiveBlurHeader({
 
   // Нативний патерн iOS: blur рівно висоти навбару, чиста нижня грань.
   // Дрібний feather (~20px) на самому дні — прибирає пиксельний edge.
-  const featherColor = isDark ? 'rgba(10,10,10,0.18)' : 'rgba(242,242,247,0.18)';
+  const featherColor = C.feather;
 
   return (
     <View style={[styles.wrapper, { height: HEADER_H }]} pointerEvents="box-none">

@@ -25,6 +25,8 @@ import { Space, Radius, Shadow } from '@/constants/spacing';
 import { usePulse } from '@/hooks/usePulse';
 import { HourGrid, HourGridSkeleton } from '@/components/HourGrid';
 import { GroupWizard, OBLAST_OPTIONS } from '@/components/GroupWizard';
+import { CardShell } from '@/components/CardShell';
+import { EyebrowBadge } from '@/components/EyebrowBadge';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -234,75 +236,58 @@ export default function OutageScreen() {
           >
             {/* ── Status card — Double-Bezel (only today) ── */}
             {isToday && !isLoading && !error && (
-              <View
-                style={[
-                  s.statusShell,
-                  {
-                    borderColor: isOutageNow ? C.dangerBorder : C.surfaceBorder,
-                    backgroundColor: C.surface,
-                  },
-                ]}
+              <CardShell
+                coreColor={isOutageNow ? C.dangerDim : C.safeDim}
+                borderColor={isOutageNow ? C.dangerBorder : C.surfaceBorder}
+                style={s.statusShell}
               >
-                <View
-                  style={[s.statusCore, { backgroundColor: isOutageNow ? C.dangerDim : C.safeDim }]}
-                >
-                  <View
-                    style={[
-                      s.eyebrow,
-                      { backgroundColor: (isOutageNow ? C.danger : C.safe) + '18' },
-                    ]}
-                  >
-                    <Animated.View
+                <View style={s.eyebrowRow}>
+                  <EyebrowBadge
+                    label={isOutageNow ? 'ВІДКЛЮЧЕННЯ' : 'СТАН МЕРЕЖІ'}
+                    color={isOutageNow ? C.danger : C.safe}
+                    pulseOpacity={pulseOpacity}
+                  />
+                  {currentWindow && (
+                    <View
                       style={[
-                        s.eyebrowDot,
-                        { backgroundColor: isOutageNow ? C.danger : C.safe, opacity: pulseOpacity },
+                        s.typePill,
+                        {
+                          backgroundColor:
+                            currentWindow.type === 'definite' ? C.danger : C.warning,
+                        },
                       ]}
-                    />
-                    <Text style={[s.eyebrowText, { color: isOutageNow ? C.danger : C.safe }]}>
-                      {isOutageNow ? 'ВІДКЛЮЧЕННЯ' : 'СТАН МЕРЕЖІ'}
-                    </Text>
-                    {currentWindow && (
-                      <View
-                        style={[
-                          s.typePill,
-                          {
-                            backgroundColor:
-                              currentWindow.type === 'definite' ? C.danger : C.warning,
-                          },
-                        ]}
-                      >
-                        <Text style={s.typePillText}>
-                          {currentWindow.type === 'definite' ? 'Точно' : 'Можливо'}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-
-                  <View style={s.statusRow}>
-                    <Ionicons
-                      name={isOutageNow ? 'flash-off' : 'flash'}
-                      size={26}
-                      color={isOutageNow ? C.danger : C.safe}
-                    />
-                    <Text
-                      style={[s.statusTitle, { color: isOutageNow ? C.danger : C.textPrimary }]}
                     >
-                      {isOutageNow ? 'Зараз немає світла' : 'Світло є'}
-                    </Text>
-                  </View>
-
-                  {nextEvent && (
-                    <Text style={[s.statusSub, { color: C.textSecondary }]}>
-                      {isOutageNow ? 'Відновлення через ' : 'Наступне відключення через '}
-                      <Text
-                        style={{ color: isOutageNow ? C.danger : C.textPrimary, fontWeight: '700' }}
-                      >
-                        {countdown}
+                      <Text style={s.typePillText}>
+                        {currentWindow.type === 'definite' ? 'Точно' : 'Можливо'}
                       </Text>
-                    </Text>
+                    </View>
                   )}
                 </View>
-              </View>
+
+                <View style={s.statusRow}>
+                  <Ionicons
+                    name={isOutageNow ? 'flash-off' : 'flash'}
+                    size={26}
+                    color={isOutageNow ? C.danger : C.safe}
+                  />
+                  <Text
+                    style={[s.statusTitle, { color: isOutageNow ? C.danger : C.textPrimary }]}
+                  >
+                    {isOutageNow ? 'Зараз немає світла' : 'Світло є'}
+                  </Text>
+                </View>
+
+                {nextEvent && (
+                  <Text style={[s.statusSub, { color: C.textSecondary }]}>
+                    {isOutageNow ? 'Відновлення через ' : 'Наступне відключення через '}
+                    <Text
+                      style={{ color: isOutageNow ? C.danger : C.textPrimary, fontWeight: '700' }}
+                    >
+                      {countdown}
+                    </Text>
+                  </Text>
+                )}
+              </CardShell>
             )}
 
             {/* ── Hour grid ── */}
@@ -387,30 +372,8 @@ const s = StyleSheet.create({
   segmentTab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 999 },
   segmentText: { fontSize: 14 },
   scrollContent: { paddingHorizontal: Space.lg, paddingBottom: 56 },
-  statusShell: {
-    borderRadius: 24,
-    padding: 5,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: Space.lg,
-  },
-  statusCore: {
-    borderRadius: Radius.xl,
-    padding: Space.lg,
-    gap: Space.sm,
-    overflow: 'hidden',
-  },
-  eyebrow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    gap: 6,
-    marginBottom: 4,
-  },
-  eyebrowDot: { width: 6, height: 6, borderRadius: 3 },
-  eyebrowText: { fontSize: 10, fontWeight: '700', letterSpacing: 1.0 },
+  statusShell: { marginBottom: Space.lg },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   typePill: { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, marginLeft: 4 },
   typePillText: { fontSize: 10, fontWeight: '700', color: '#fff' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
