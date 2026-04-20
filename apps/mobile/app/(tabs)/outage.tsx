@@ -320,6 +320,14 @@ export default function OutageScreen() {
                   <Text style={[s.errorSub, { color: C.textSecondary }]}>
                     Перевір з'єднання і спробуй ще раз
                   </Text>
+                  <TouchableOpacity
+                    onPress={() => refetch()}
+                    style={[s.errorRetryBtn, { backgroundColor: C.blue + '18', borderColor: C.blue + '30' }]}
+                    activeOpacity={0.75}
+                  >
+                    <Ionicons name="refresh" size={13} color={C.blue} />
+                    <Text style={[s.errorRetryText, { color: C.blue }]}>Спробувати ще раз</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             ) : (
@@ -422,4 +430,10 @@ const s = StyleSheet.create({
   },
   errorTitle: { fontSize: 17, fontWeight: '700' },
   errorSub: { fontSize: 13, textAlign: 'center' },
+  errorRetryBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 16, paddingVertical: 10,
+    borderRadius: Radius.full, borderWidth: 1, marginTop: 4,
+  },
+  errorRetryText: { fontSize: 14, fontWeight: '600' },
 });
