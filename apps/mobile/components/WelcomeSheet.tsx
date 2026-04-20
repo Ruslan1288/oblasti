@@ -347,9 +347,9 @@ export function WelcomeSheet({ visible, onDone }: Props) {
               <Switch
                 value={notifyEnabled}
                 onValueChange={setNotifyEnabled}
-                trackColor={{ false: C.surfaceBorder, true: C.blue }}
+                trackColor={{ false: C.switchTrack, true: C.blue }}
                 thumbColor="#fff"
-                ios_backgroundColor={C.surfaceBorder}
+                ios_backgroundColor={C.switchTrack}
               />
             </View>
             <Text style={[styles.hint, { color: C.textMuted }]}>

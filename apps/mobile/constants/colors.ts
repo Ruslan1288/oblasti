@@ -34,6 +34,8 @@ export const DarkColors = {
   tabActive: '#3B82F6',
   tabInactive: '#636366',
 
+  switchTrack: '#636366', // visible grey for off-state switch
+
   separator: '#2C2C2E',
   inputBg: '#1C1C1E',
   inputBorder: '#3A3A3C',
@@ -80,6 +82,8 @@ export const LightColors = {
   tabActive: '#2563EB',
   tabInactive: '#9CA3AF',
 
+  switchTrack: '#C7C7CC', // visible grey for off-state switch (iOS standard)
+
   separator: '#F3F4F6',
   inputBg: '#F9FAFB',
   inputBorder: '#D1D5DB',
@@ -118,6 +122,7 @@ export type ThemeColors = {
   tabBorder: string;
   tabActive: string;
   tabInactive: string;
+  switchTrack: string;
   separator: string;
   inputBg: string;
   inputBorder: string;

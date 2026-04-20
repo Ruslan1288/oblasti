@@ -228,9 +228,9 @@ export default function SettingsScreen() {
               <Switch
                 value={prefs.notifyAlarm}
                 onValueChange={setNotifyAlarm}
-                trackColor={{ false: C.surfaceBorder, true: C.blue }}
+                trackColor={{ false: C.switchTrack, true: C.blue }}
                 thumbColor="#fff"
-                ios_backgroundColor={C.surfaceBorder}
+                ios_backgroundColor={C.switchTrack}
               />
             }
           />
@@ -244,9 +244,9 @@ export default function SettingsScreen() {
               <Switch
                 value={prefs.notifyCurfew}
                 onValueChange={setNotifyCurfew}
-                trackColor={{ false: C.surfaceBorder, true: C.blue }}
+                trackColor={{ false: C.switchTrack, true: C.blue }}
                 thumbColor="#fff"
-                ios_backgroundColor={C.surfaceBorder}
+                ios_backgroundColor={C.switchTrack}
               />
             }
           />
@@ -261,9 +261,9 @@ export default function SettingsScreen() {
               <Switch
                 value={prefs.notifyOutage}
                 onValueChange={setNotifyOutage}
-                trackColor={{ false: C.surfaceBorder, true: C.blue }}
+                trackColor={{ false: C.switchTrack, true: C.blue }}
                 thumbColor="#fff"
-                ios_backgroundColor={C.surfaceBorder}
+                ios_backgroundColor={C.switchTrack}
               />
             }
           />
