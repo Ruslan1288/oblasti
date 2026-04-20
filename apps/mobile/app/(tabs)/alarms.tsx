@@ -80,7 +80,7 @@ export default function AlarmsScreen() {
     isLoading,
     isError: alarmsError,
     refetch,
-    isRefetching,
+    isFetching,
   } = useQuery({
     queryKey: ['alarms'],
     queryFn: fetchAlarms,
@@ -142,7 +142,7 @@ export default function AlarmsScreen() {
         contentInset={{ top: 0, bottom: 0 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />
+          <RefreshControl refreshing={isFetching && !isLoading} onRefresh={refetch} tintColor={C.blue} />
         }
       >
         {/* ── Large title header ── */}

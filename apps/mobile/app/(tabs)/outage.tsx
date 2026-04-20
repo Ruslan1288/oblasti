@@ -65,7 +65,7 @@ export default function OutageScreen() {
     data: scheduleToday,
     isLoading: loadingToday,
     refetch: refetchToday,
-    isRefetching: refetchingToday,
+    isFetching: fetchingToday,
     error: errorToday,
   } = useQuery({
     queryKey: ['outage', prefs.outageGroup, today, prefs.outageSource],
@@ -81,7 +81,7 @@ export default function OutageScreen() {
     data: scheduleTomorrow,
     isLoading: loadingTomorrow,
     refetch: refetchTomorrow,
-    isRefetching: refetchingTomorrow,
+    isFetching: fetchingTomorrow,
     error: errorTomorrow,
   } = useQuery({
     queryKey: ['outage', prefs.outageGroup, tomorrow, prefs.outageSource],
@@ -97,7 +97,7 @@ export default function OutageScreen() {
   const isToday = selectedDate === 'today';
   const schedule = isToday ? scheduleToday : scheduleTomorrow;
   const isLoading = isToday ? loadingToday : loadingTomorrow;
-  const isRefetching = isToday ? refetchingToday : refetchingTomorrow;
+  const isFetching = isToday ? fetchingToday : fetchingTomorrow;
   const error = isToday ? errorToday : errorTomorrow;
   const refetch = isToday ? refetchToday : refetchTomorrow;
 
@@ -229,7 +229,7 @@ export default function OutageScreen() {
             contentInset={{ top: 0, bottom: 0 }}
             showsVerticalScrollIndicator={false}
             refreshControl={
-              <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={C.blue} />
+              <RefreshControl refreshing={isFetching && !isLoading} onRefresh={refetch} tintColor={C.blue} />
             }
           >
             {/* ── Status card — Double-Bezel (only today) ── */}
