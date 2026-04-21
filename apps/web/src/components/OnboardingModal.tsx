@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { getOperator } from '@/lib/operator-links';
+import { RAIONS_BY_OBLAST } from '@/lib/raions';
 
 const OBLASTS = [
   { id: 'kyiv_city',       label: 'Київ (місто)' },
@@ -35,6 +36,7 @@ const GROUPS = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2','6.1
 
 function saveSettings(
   region: { id: string; label: string } | null,
+  district: { id: string; label: string } | null,
   group: string | null,
 ) {
   try {
@@ -42,12 +44,12 @@ function saveSettings(
     const updated = {
       ...existing,
       region: region ?? undefined,
+      district: district ?? undefined,
       outageGroup: group ?? undefined,
     };
     localStorage.setItem('app_settings', JSON.stringify(updated));
 
     if (group && region) {
-      // Write outage_saved in the format OutageClient expects: {group, oblastId}
       localStorage.setItem('outage_saved', JSON.stringify({ group, oblastId: region.id }));
       localStorage.setItem('outage_group', group);
     }
@@ -60,8 +62,9 @@ function saveSettings(
 
 export function OnboardingModal() {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(0); // 0=welcome, 1=region, 2=district, 3=group
   const [region, setRegion] = useState<{ id: string; label: string } | null>(null);
+  const [district, setDistrict] = useState<{ id: string; label: string } | null>(null);
   const [group, setGroup] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
@@ -78,13 +81,33 @@ export function OnboardingModal() {
   );
 
   function finish() {
-    saveSettings(region, group);
+    saveSettings(region, district, group);
     setOpen(false);
   }
 
+  const raions = region ? (RAIONS_BY_OBLAST[region.id] ?? []) : [];
+  const hasRaions = raions.length > 0;
   const lookup = getOperator(region?.id);
 
-  const TITLES = ['Вітаємо', 'Ваш регіон', 'Група відключень'];
+  // Динамічний список кроків: district пропускаємо якщо немає районів
+  const TITLES = hasRaions
+    ? ['Вітаємо', 'Ваш регіон', 'Ваш район', 'Група відключень']
+    : ['Вітаємо', 'Ваш регіон', 'Група відключень'];
+
+  // Реальний номер кроку з урахуванням пропуску
+  function nextStep() {
+    if (step === 1 && !hasRaions) {
+      setSearch('');
+      setStep(3); // пропускаємо вибір району
+    } else {
+      setSearch('');
+      setStep(step + 1);
+    }
+  }
+
+  // Індекс для крапок
+  const dotCount = hasRaions ? 4 : 3;
+  const dotIndex = hasRaions ? step : (step >= 3 ? 2 : step);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm px-4 pb-24 sm:pb-0">
@@ -97,17 +120,18 @@ export function OnboardingModal() {
               <span className="text-lg">🇺🇦</span>
               <p className="text-xs font-semibold uppercase tracking-widest text-text-3">Области</p>
             </div>
-            {/* Step dots */}
             <div className="flex gap-1.5">
-              {[0, 1, 2].map((i) => (
+              {Array.from({ length: dotCount }).map((_, i) => (
                 <span
                   key={i}
-                  className={`w-1.5 h-1.5 rounded-full transition-colors ${i === step ? 'bg-blue-400' : 'bg-border-ui'}`}
+                  className={`w-1.5 h-1.5 rounded-full transition-colors ${i === dotIndex ? 'bg-blue-400' : 'bg-border-ui'}`}
                 />
               ))}
             </div>
           </div>
-          <h2 className="text-xl font-bold text-text-1">{TITLES[step]}</h2>
+          <h2 className="text-xl font-bold text-text-1">
+            {hasRaions ? TITLES[step] : (step >= 3 ? TITLES[2] : TITLES[step])}
+          </h2>
         </div>
 
         {/* Step 0 — Welcome */}
@@ -159,8 +183,37 @@ export function OnboardingModal() {
           </div>
         )}
 
-        {/* Step 2 — Outage group */}
-        {step === 2 && (
+        {/* Step 2 — District (raion) */}
+        {step === 2 && hasRaions && (
+          <div className="px-4 py-3">
+            <div className="max-h-56 overflow-y-auto rounded-2xl bg-surface-2 border border-border-ui divide-y divide-black/5 dark:divide-white/5">
+              <button
+                onClick={() => setDistrict(null)}
+                className={`w-full flex items-center justify-between px-4 py-3 text-sm text-left transition-colors ${
+                  district === null ? 'text-blue-400 font-semibold' : 'text-text-2 hover:text-text-1'
+                }`}
+              >
+                <span>Вся область</span>
+                {district === null && <span className="text-blue-400">✓</span>}
+              </button>
+              {raions.map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => setDistrict({ id: r.id, label: r.label })}
+                  className={`w-full flex items-center justify-between px-4 py-3 text-sm text-left transition-colors ${
+                    district?.id === r.id ? 'text-blue-400 font-semibold' : 'text-text-2 hover:text-text-1'
+                  }`}
+                >
+                  <span>{r.label}</span>
+                  {district?.id === r.id && <span className="text-blue-400">✓</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Step 3 — Outage group */}
+        {step === 3 && (
           <div className="px-4 py-4">
             <p className="text-xs text-text-3 mb-3 px-1">
               Не знаєте свою групу?{' '}
@@ -195,33 +248,26 @@ export function OnboardingModal() {
         <div className="px-6 py-4 flex gap-3">
           {step === 0 && (
             <>
-              <button
-                onClick={finish}
-                className="flex-1 rounded-2xl border border-border-ui px-4 py-3 text-sm font-medium text-text-3 hover:text-text-1 transition-colors"
-              >
+              <button onClick={finish} className="flex-1 rounded-2xl border border-border-ui px-4 py-3 text-sm font-medium text-text-3 hover:text-text-1 transition-colors">
                 Пропустити
               </button>
-              <button
-                onClick={() => setStep(1)}
-                className="flex-1 rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors"
-              >
+              <button onClick={() => setStep(1)} className="flex-1 rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors">
                 Далі →
               </button>
             </>
           )}
           {step === 1 && (
-            <button
-              onClick={() => { setSearch(''); setStep(2); }}
-              className="w-full rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors"
-            >
+            <button onClick={nextStep} className="w-full rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors">
               Далі →
             </button>
           )}
-          {step === 2 && (
-            <button
-              onClick={finish}
-              className="w-full rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors"
-            >
+          {step === 2 && hasRaions && (
+            <button onClick={nextStep} className="w-full rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors">
+              Далі →
+            </button>
+          )}
+          {step === 3 && (
+            <button onClick={finish} className="w-full rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors">
               {group ? 'Готово' : 'Пропустити'}
             </button>
           )}
