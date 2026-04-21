@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import WebPushSubscriber from '@/components/WebPushSubscriber';
+import { RAIONS_BY_OBLAST } from '@/lib/raions';
 
 const CITY_GROUPS = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2','6.1','6.2'];
 
@@ -35,9 +36,12 @@ const OBLASTS: OblastOption[] = [
   { id: 'chernihiv',       label: 'Чернігівська область' },
 ];
 
+interface DistrictOption { id: string; label: string; }
+
 interface Settings {
   theme: 'dark' | 'light';
   region: OblastOption | null;
+  district: DistrictOption | null;
   outageGroup: string;
   notifyAlarm: boolean;
   notifyCurfew: boolean;
@@ -47,6 +51,7 @@ interface Settings {
 const DEFAULTS: Settings = {
   theme: 'dark',
   region: null,
+  district: null,
   outageGroup: '',
   notifyAlarm: true,
   notifyCurfew: true,
@@ -118,6 +123,7 @@ export default function ProfileClient() {
   const [s, setS] = useState<Settings>(DEFAULTS);
   const [loaded, setLoaded] = useState(false);
   const [showRegion, setShowRegion] = useState(false);
+  const [showDistrict, setShowDistrict] = useState(false);
   const [showGroup, setShowGroup] = useState(false);
 
   useEffect(() => {
@@ -140,16 +146,23 @@ export default function ProfileClient() {
 
   function update<K extends keyof Settings>(key: K, val: Settings[K]) {
     setS((prev) => {
-      const next = { ...prev, [key]: val };
+      // When region changes, reset district
+      const next = key === 'region'
+        ? { ...prev, [key]: val, district: null }
+        : { ...prev, [key]: val };
       localStorage.setItem('app_settings', JSON.stringify(next));
       if (key === 'outageGroup') localStorage.setItem('outage_group', val as string);
       if (key === 'theme') {
         if (val === 'light') document.documentElement.classList.remove('dark');
         else document.documentElement.classList.add('dark');
       }
+      window.dispatchEvent(new Event('storage'));
       return next;
     });
   }
+
+  const raions = s.region ? (RAIONS_BY_OBLAST[s.region.id] ?? []) : [];
+  const hasRaions = raions.length > 0;
 
   if (!loaded) return null;
 
@@ -196,10 +209,18 @@ export default function ProfileClient() {
           <div className="rounded-[20px] bg-surface-2 divide-y divide-black/5 dark:divide-white/5">
             <SettingRow
               icon={<IconCircle color="bg-blue-500/20"><svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg></IconCircle>}
-              label="Регіон"
+              label="Область"
               value={s.region?.label ?? 'Не обрано'}
               onPress={() => setShowRegion(true)}
             />
+            {hasRaions && (
+              <SettingRow
+                icon={<IconCircle color="bg-blue-400/20"><svg className="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z" /></svg></IconCircle>}
+                label="Район"
+                value={s.district?.label ?? 'Вся область'}
+                onPress={() => setShowDistrict(true)}
+              />
+            )}
             <SettingRow
               icon={<IconCircle color="bg-orange-500/20"><svg className="w-5 h-5 text-orange-400" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" d="M14.615 1.595a.75.75 0 01.359.852L12.982 9.75h7.268a.75.75 0 01.548 1.262l-10.5 11.25a.75.75 0 01-1.272-.71l1.992-7.302H3.818a.75.75 0 01-.548-1.262l10.5-11.25a.75.75 0 01.845-.143z" clipRule="evenodd"/></svg></IconCircle>}
               label="Група відключень"
@@ -288,6 +309,41 @@ export default function ProfileClient() {
                 {o.label}
               </span>
               {s.region?.id === o.id && (
+                <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              )}
+            </button>
+          ))}
+        </Modal>
+      )}
+
+      {/* ── MODAL: Район ── */}
+      {showDistrict && hasRaions && (
+        <Modal title="Оберіть район" onClose={() => setShowDistrict(false)}>
+          <button
+            onClick={() => { update('district', null); setShowDistrict(false); }}
+            className="flex items-center justify-between w-full px-5 py-3.5 border-b border-white/5"
+          >
+            <span className={`text-base ${s.district === null ? 'text-blue-400 font-semibold' : 'text-text-1'}`}>
+              Вся область
+            </span>
+            {s.district === null && (
+              <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            )}
+          </button>
+          {raions.map((r) => (
+            <button
+              key={r.id}
+              onClick={() => { update('district', { id: r.id, label: r.label }); setShowDistrict(false); }}
+              className="flex items-center justify-between w-full px-5 py-3.5 border-b border-white/5 last:border-0"
+            >
+              <span className={`text-base ${s.district?.id === r.id ? 'text-blue-400 font-semibold' : 'text-text-1'}`}>
+                {r.label}
+              </span>
+              {s.district?.id === r.id && (
                 <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                 </svg>

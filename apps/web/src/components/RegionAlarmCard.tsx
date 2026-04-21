@@ -55,11 +55,16 @@ export function RegionAlarmCard({ regions, updatedAt }: Props) {
 
   // If specific district selected — check if it's in alarm
   const districtAlarm = selectedDistrict
-    ? activeDistricts.find((d) =>
-        d.district_name.includes(selectedDistrict) ||
-        d.raion_name?.includes(selectedDistrict) ||
-        selectedDistrict.includes(d.district_name.replace(' район', '').replace('ський', 'ськ'))
-      ) ?? null
+    ? activeDistricts.find((d) => {
+        const cleanApi = d.district_name.replace(' район', '').trim();
+        const cleanSaved = selectedDistrict.replace(' район', '').trim();
+        return (
+          cleanApi === cleanSaved ||
+          d.raion_name === selectedDistrict ||
+          cleanApi.includes(cleanSaved) ||
+          cleanSaved.includes(cleanApi)
+        );
+      }) ?? null
     : null;
 
   const oblastActive = region ? region.is_active : regions.some((r) => r.is_active);

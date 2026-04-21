@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 
 // Регіони, що постійно під окупацією — ховаємо з дефолту
-const OCCUPIED = ['Кримська', 'Луганська', 'Донецька'];
+const OCCUPIED = ['Кримська', 'Луганська', 'Донецька', 'Автономна Республіка Крим', 'Крим'];
 
 function isOccupied(name: string) {
   return OCCUPIED.some((o) => name.includes(o));
@@ -35,20 +35,22 @@ type Filter = 'all' | 'mine';
 export function AlarmHistory({ events }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [myRegionLabel, setMyRegionLabel] = useState<string | null>(null);
+  const [myDistrictLabel, setMyDistrictLabel] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       const s = JSON.parse(localStorage.getItem('app_settings') || '{}');
       const r = s.region;
-      if (!r) return;
-      setMyRegionLabel(typeof r === 'string' ? r : (r.label ?? null));
+      if (r) setMyRegionLabel(typeof r === 'string' ? r : (r.label ?? null));
+      const d = s.district;
+      if (d) setMyDistrictLabel(typeof d === 'string' ? d : (d.label ?? null));
     } catch {}
   }, []);
 
   // Фільтрація
   const filtered = events.filter((ev) => {
     if (filter === 'mine') {
-      if (!myRegionLabel) return true; // якщо регіон не обраний — показуємо все
+      if (!myRegionLabel) return false; // регіон не обрано — порожня стрічка
       return ev.oblast_name.includes(myRegionLabel) || myRegionLabel.includes(ev.oblast_name);
     }
     // 'all' — ховаємо окуповані
@@ -98,11 +100,11 @@ export function AlarmHistory({ events }: Props) {
                 : 'text-text-3 hover:text-text-2'
             }`}
           >
-            {myRegionLabel ?? 'Мій регіон'}
+            {myDistrictLabel ?? myRegionLabel ?? 'Мій регіон'}
           </button>
         </div>
         {filter === 'all' && (
-          <p className="text-xs text-text-4">без окупованих</p>
+          <p className="text-xs text-text-4">без окупованих регіонів</p>
         )}
       </div>
 
