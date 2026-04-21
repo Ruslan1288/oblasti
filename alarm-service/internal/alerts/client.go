@@ -38,7 +38,7 @@ func (c *APIClient) FetchActiveWithETag(ctx context.Context, lastETag string) ([
 		return nil, "", fmt.Errorf("create request: %w", err)
 	}
 
-	req.Header.Set("X-API-Key", c.token)
+	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "oblasti-alarm-service/1.0")
 	if lastETag != "" {
