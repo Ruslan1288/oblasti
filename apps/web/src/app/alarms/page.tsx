@@ -25,7 +25,8 @@ export default async function AlarmsPage() {
     fetchDistricts().catch(() => []),
   ]);
 
-  const active = regions.filter((r) => r.is_active);
+  const OCCUPIED = ['Кримська', 'Луганська', 'Донецька'];
+  const active = regions.filter((r) => r.is_active && !OCCUPIED.some((o) => r.oblast_name.includes(o)));
   const activeCount = active.length;
   const updatedAt = new Date().toISOString();
 

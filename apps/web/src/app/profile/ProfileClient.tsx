@@ -5,22 +5,39 @@ import WebPushSubscriber from '@/components/WebPushSubscriber';
 
 const CITY_GROUPS = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2','6.1','6.2'];
 
-const OBLASTS = [
-  'Вінницька','Волинська','Дніпропетровська','Донецька','Житомирська',
-  'Закарпатська','Запорізька','Івано-Франківська','Київська','Київ (місто)',
-  'Кіровоградська','Луганська','Львівська','Миколаївська','Одеська','Полтавська',
-  'Рівненська','Сумська','Тернопільська','Харківська','Херсонська','Хмельницька',
-  'Черкаська','Чернівецька','Чернігівська',
-];
+interface OblastOption { id: string; label: string; }
 
-function oblastLabel(o: string): string {
-  if (o === 'Київ (місто)') return 'місто Київ';
-  return `${o}ська область`;
-}
+const OBLASTS: OblastOption[] = [
+  { id: 'kyiv_city',       label: 'Київ (місто)' },
+  { id: 'kyiv_oblast',     label: 'Київська область' },
+  { id: 'vinnytsia',       label: 'Вінницька область' },
+  { id: 'volyn',           label: 'Волинська область' },
+  { id: 'dnipro',          label: 'Дніпропетровська область' },
+  { id: 'donetsk',         label: 'Донецька область' },
+  { id: 'zhytomyr',        label: 'Житомирська область' },
+  { id: 'zakarpattia',     label: 'Закарпатська область' },
+  { id: 'zaporizhzhia',    label: 'Запорізька область' },
+  { id: 'ivano_frankivsk', label: 'Івано-Франківська область' },
+  { id: 'kropyvnytskyi',   label: 'Кіровоградська область' },
+  { id: 'luhansk',         label: 'Луганська область' },
+  { id: 'lviv',            label: 'Львівська область' },
+  { id: 'mykolaiv',        label: 'Миколаївська область' },
+  { id: 'odesa',           label: 'Одеська область' },
+  { id: 'poltava',         label: 'Полтавська область' },
+  { id: 'rivne',           label: 'Рівненська область' },
+  { id: 'sumy',            label: 'Сумська область' },
+  { id: 'ternopil',        label: 'Тернопільська область' },
+  { id: 'kharkiv',         label: 'Харківська область' },
+  { id: 'kherson',         label: 'Херсонська область' },
+  { id: 'khmelnytskyi',    label: 'Хмельницька область' },
+  { id: 'cherkasy',        label: 'Черкаська область' },
+  { id: 'chernivtsi',      label: 'Чернівецька область' },
+  { id: 'chernihiv',       label: 'Чернігівська область' },
+];
 
 interface Settings {
   theme: 'dark' | 'light';
-  region: string;
+  region: OblastOption | null;
   outageGroup: string;
   notifyAlarm: boolean;
   notifyCurfew: boolean;
@@ -29,7 +46,7 @@ interface Settings {
 
 const DEFAULTS: Settings = {
   theme: 'dark',
-  region: 'Київська',
+  region: null,
   outageGroup: '',
   notifyAlarm: true,
   notifyCurfew: true,
@@ -106,9 +123,16 @@ export default function ProfileClient() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem('app_settings');
-      if (raw) setS({ ...DEFAULTS, ...JSON.parse(raw) });
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // Normalize legacy string region → OblastOption object
+        if (typeof parsed.region === 'string') {
+          const match = OBLASTS.find((o) => o.label.includes(parsed.region) || parsed.region.includes(o.label.replace(' область', '')));
+          parsed.region = match ?? null;
+        }
+        setS({ ...DEFAULTS, ...parsed });
+      }
     } catch {}
-    // sync outage_group from outage wizard
     const g = localStorage.getItem('outage_group');
     if (g) setS((prev) => ({ ...prev, outageGroup: g }));
     setLoaded(true);
@@ -173,7 +197,7 @@ export default function ProfileClient() {
             <SettingRow
               icon={<IconCircle color="bg-blue-500/20"><svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg></IconCircle>}
               label="Регіон"
-              value={oblastLabel(s.region)}
+              value={s.region?.label ?? 'Не обрано'}
               onPress={() => setShowRegion(true)}
             />
             <SettingRow
@@ -191,7 +215,7 @@ export default function ProfileClient() {
         <p className="text-[11px] font-semibold uppercase tracking-widest text-text-3 px-1 mb-2">Сповіщення</p>
         <div className="rounded-3xl bg-surface p-[5px] border border-border-ui">
           <div className="rounded-[20px] bg-surface-2 divide-y divide-black/5 dark:divide-white/5">
-            <WebPushSubscriber region={s.region} />
+            <WebPushSubscriber region={s.region?.label ?? ''} />
             {[
               {
                 key: 'notifyAlarm' as const,
@@ -237,11 +261,6 @@ export default function ProfileClient() {
               value="1.0.0"
             />
             <SettingRow
-              icon={<IconCircle color="bg-border-ui"><svg className="w-5 h-5 text-text-3" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></IconCircle>}
-              label="Змінити регіон"
-              onPress={() => setShowRegion(true)}
-            />
-            <SettingRow
               chevron={false}
               icon={<IconCircle color="bg-green-500/20"><svg className="w-5 h-5 text-green-400" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08z" clipRule="evenodd"/></svg></IconCircle>}
               label="Області"
@@ -261,14 +280,14 @@ export default function ProfileClient() {
         <Modal title="Оберіть область" onClose={() => setShowRegion(false)}>
           {OBLASTS.map((o) => (
             <button
-              key={o}
+              key={o.id}
               onClick={() => { update('region', o); setShowRegion(false); }}
               className="flex items-center justify-between w-full px-5 py-3.5 border-b border-white/5 last:border-0"
             >
-              <span className={`text-base ${s.region === o ? 'text-blue-400 font-semibold' : 'text-text-1'}`}>
-                {oblastLabel(o)}
+              <span className={`text-base ${s.region?.id === o.id ? 'text-blue-400 font-semibold' : 'text-text-1'}`}>
+                {o.label}
               </span>
-              {s.region === o && (
+              {s.region?.id === o.id && (
                 <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                 </svg>

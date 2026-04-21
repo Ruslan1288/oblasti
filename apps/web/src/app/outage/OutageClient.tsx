@@ -173,6 +173,17 @@ export default function OutageClient() {
         const s = JSON.parse(raw) as SavedOutage;
         setSaved(s);
         loadSchedule(s.group, s.oblastId);
+        setLoaded(true);
+        return;
+      }
+    } catch {}
+    // Fallback: pre-select oblast from app_settings.region
+    try {
+      const settings = JSON.parse(localStorage.getItem('app_settings') || '{}');
+      const r = settings.region;
+      if (r?.id) {
+        const match = OBLAST_OPTIONS.find((o) => o.id === r.id);
+        if (match) setSelectedOblastId(match.id);
       }
     } catch {}
     setLoaded(true);
