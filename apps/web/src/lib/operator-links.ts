@@ -17,8 +17,8 @@ function googleLookup(oblastName: string): string {
 export const OPERATOR_INFO: Record<string, OperatorInfo> = {
   kyiv_city: {
     scheduleUrl:     'https://yasno.ua/graph-vidklyuchen',
-    lookupUrl:       'https://yasno.ua/check-address',
-    hasDirectLookup: true,
+    lookupUrl:       googleLookup('Київ місто Yasno'),
+    hasDirectLookup: false,
     label: 'Yasno',
   },
   kyiv_oblast: {
@@ -169,8 +169,8 @@ export const OPERATOR_INFO: Record<string, OperatorInfo> = {
 
 export const DEFAULT_OPERATOR: OperatorInfo = {
   scheduleUrl:     'https://yasno.ua/graph-vidklyuchen',
-  lookupUrl:       'https://yasno.ua/check-address',
-  hasDirectLookup: true,
+  lookupUrl:       googleLookup('Київ місто Yasno'),
+  hasDirectLookup: false,
   label: 'Yasno',
 };
 
