@@ -178,10 +178,10 @@ export interface WeatherData {
   humidity: number;
 }
 
-export async function fetchWeather(): Promise<WeatherData> {
+export async function fetchWeather(lat = 50.45, lon = 30.52): Promise<WeatherData> {
   const params = new URLSearchParams({
-    latitude: '50.45',
-    longitude: '30.52',
+    latitude: String(lat),
+    longitude: String(lon),
     timezone: 'Europe/Kyiv',
     forecast_days: '1',
     current: 'temperature_2m,apparent_temperature,weathercode,windspeed_10m,relativehumidity_2m',
