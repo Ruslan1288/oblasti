@@ -27,7 +27,7 @@ func (h *AlarmHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AlarmHandler) ListEvents(w http.ResponseWriter, r *http.Request) {
-	entries, err := h.events.GetRecent(r.Context(), 100)
+	entries, err := h.events.GetRecent(r.Context(), 200)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to get events")
 		return

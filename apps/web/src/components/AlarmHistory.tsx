@@ -9,6 +9,42 @@ function isOccupied(name: string) {
   return OCCUPIED.some((o) => name.includes(o));
 }
 
+// Маппінг oblast ID → можливі значення oblast_name з API
+const OBLAST_API_NAMES: Record<string, string[]> = {
+  kyiv_city:       ['м. Київ'],
+  kyiv_oblast:     ['Київська'],
+  vinnytsia:       ['Вінницька'],
+  volyn:           ['Волинська'],
+  dnipro:          ['Дніпропетровська'],
+  donetsk:         ['Донецька'],
+  zhytomyr:        ['Житомирська'],
+  zakarpattia:     ['Закарпатська'],
+  zaporizhzhia:    ['Запорізька'],
+  ivano_frankivsk: ['Івано-Франківська'],
+  kropyvnytskyi:   ['Кіровоградська'],
+  luhansk:         ['Луганська'],
+  lviv:            ['Львівська'],
+  mykolaiv:        ['Миколаївська'],
+  odesa:           ['Одеська'],
+  poltava:         ['Полтавська'],
+  rivne:           ['Рівненська'],
+  sumy:            ['Сумська'],
+  ternopil:        ['Тернопільська'],
+  kharkiv:         ['Харківська'],
+  kherson:         ['Херсонська'],
+  khmelnytskyi:    ['Хмельницька'],
+  cherkasy:        ['Черкаська'],
+  chernivtsi:      ['Чернівецька'],
+  chernihiv:       ['Чернігівська'],
+};
+
+function regionMatchesById(apiName: string, oblastId: string | null): boolean {
+  if (!oblastId) return false;
+  const variants = OBLAST_API_NAMES[oblastId];
+  if (!variants) return false;
+  return variants.some((v) => apiName === v || apiName.startsWith(v + ' '));
+}
+
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('uk-UA', {
     timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit',
@@ -34,6 +70,7 @@ type Filter = 'all' | 'mine';
 
 export function AlarmHistory({ events }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
+  const [myRegionId, setMyRegionId] = useState<string | null>(null);
   const [myRegionLabel, setMyRegionLabel] = useState<string | null>(null);
   const [myDistrictLabel, setMyDistrictLabel] = useState<string | null>(null);
 
@@ -41,7 +78,10 @@ export function AlarmHistory({ events }: Props) {
     try {
       const s = JSON.parse(localStorage.getItem('app_settings') || '{}');
       const r = s.region;
-      if (r) setMyRegionLabel(typeof r === 'string' ? r : (r.label ?? null));
+      if (r) {
+        setMyRegionId(typeof r === 'string' ? null : (r.id ?? null));
+        setMyRegionLabel(typeof r === 'string' ? r : (r.label ?? null));
+      }
       const d = s.district;
       if (d) setMyDistrictLabel(typeof d === 'string' ? d : (d.label ?? null));
     } catch {}
@@ -50,8 +90,8 @@ export function AlarmHistory({ events }: Props) {
   // Фільтрація
   const filtered = events.filter((ev) => {
     if (filter === 'mine') {
-      if (!myRegionLabel) return false; // регіон не обрано — порожня стрічка
-      return ev.oblast_name.includes(myRegionLabel) || myRegionLabel.includes(ev.oblast_name);
+      if (!myRegionId && !myRegionLabel) return false;
+      return regionMatchesById(ev.oblast_name, myRegionId);
     }
     // 'all' — ховаємо окуповані
     return !isOccupied(ev.oblast_name);

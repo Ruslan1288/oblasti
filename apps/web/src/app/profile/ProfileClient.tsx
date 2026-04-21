@@ -83,7 +83,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
             </svg>
           </button>
         </div>
-        <div className="overflow-y-auto pb-6">{children}</div>
+        <div className="overflow-y-auto pb-[max(24px,env(safe-area-inset-bottom))]">{children}</div>
       </div>
     </div>
   );
