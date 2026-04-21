@@ -30,19 +30,65 @@ const OBLASTS = [
   { id: 'chernihiv',       label: 'Чернігівська область' },
 ];
 
-function saveSettings(region: { id: string; label: string } | null) {
+const GROUPS = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2','6.1','6.2'];
+
+// Посилання для пошуку своєї групи по оператору
+const GROUP_LOOKUP: Record<string, { url: string; label: string }> = {
+  kyiv_city:       { url: 'https://yasno.com.ua/check-address',                   label: 'Yasno — пошук за адресою' },
+  kyiv_oblast:     { url: 'https://www.dtek-krem.com.ua/ua/shutdowns',            label: 'ДТЕК КРЕМ' },
+  dnipro:          { url: 'https://www.dtek-kem.com.ua/ua/vidklyuchennya',        label: 'ДТЕК ДЕМ' },
+  zaporizhzhia:    { url: 'https://zoe.zp.ua/grafik/',                            label: 'Запоріжжяобленерго' },
+  donetsk:         { url: 'https://dtek-dem.com.ua/ua/vidklyuchennya',            label: 'ДТЕК ДЕМ' },
+  kharkiv:         { url: 'https://kharkivoblenergo.com/grafik/',                 label: 'Харківобленерго' },
+  lviv:            { url: 'https://loe.lviv.ua/consumers/power-cuts',             label: 'Львівобленерго' },
+  odesa:           { url: 'https://odesaoblenergo.com.ua/grafik/',                label: 'Одесаобленерго' },
+  vinnytsia:       { url: 'https://voe.com.ua/disconnection',                     label: 'Вінницяобленерго' },
+  poltava:         { url: 'https://pek.ua/grafik-vidklyuchen/',                   label: 'Полтаваобленерго' },
+  cherkasy:        { url: 'https://cherkasyoblenergo.com/grafik/',                label: 'Черкасиобленерго' },
+  chernihiv:       { url: 'https://chernigivoblenergo.com.ua/grafik/',            label: 'Чернігівобленерго' },
+  chernivtsi:      { url: 'https://chernivtsioblenergo.com.ua/grafik/',           label: 'Чернівціобленерго' },
+  zhytomyr:        { url: 'https://ztoe.com.ua/grafik-vidklyuchen/',              label: 'Житомиробленерго' },
+  zakarpattia:     { url: 'https://zoe.zakarpattia.ua/grafik/',                   label: 'Закарпаттяобленерго' },
+  ivano_frankivsk: { url: 'https://ifolenergo.if.ua/grafik/',                     label: 'Прикарпаттяобленерго' },
+  kropyvnytskyi:   { url: 'https://kirovograd.energy/grafik/',                    label: 'Кіровоградобленерго' },
+  mykolaiv:        { url: 'https://noe.mk.ua/grafik/',                            label: 'Миколаївобленерго' },
+  rivne:           { url: 'https://roe.rivne.ua/grafik/',                         label: 'Рівнеобленерго' },
+  sumy:            { url: 'https://soe.sumy.ua/grafik/',                          label: 'Сумиобленерго' },
+  ternopil:        { url: 'https://toe.te.ua/grafik/',                            label: 'Тернопільобленерго' },
+  kherson:         { url: 'https://khoe.kh.ua/grafik/',                           label: 'Херсонобленерго' },
+  khmelnytskyi:    { url: 'https://hmoe.km.ua/grafik/',                           label: 'Хмельницькобленерго' },
+  volyn:           { url: 'https://voe.lutsk.ua/grafik/',                         label: 'Волиньобленерго' },
+};
+
+function getGroupLookup(oblastId: string | null) {
+  if (!oblastId) return { url: 'https://yasno.com.ua/check-address', label: 'Yasno' };
+  return GROUP_LOOKUP[oblastId] ?? { url: 'https://yasno.com.ua/check-address', label: 'Yasno' };
+}
+
+function saveSettings(
+  region: { id: string; label: string } | null,
+  group: string | null,
+) {
   try {
     const existing = JSON.parse(localStorage.getItem('app_settings') || '{}');
-    const updated = { ...existing, region: region ?? undefined };
+    const updated = {
+      ...existing,
+      region: region ?? undefined,
+      outageGroup: group ?? undefined,
+    };
     localStorage.setItem('app_settings', JSON.stringify(updated));
+    if (group) localStorage.setItem('outage_group', group);
     localStorage.setItem('onboarded', '1');
   } catch {}
 }
 
+// ── Steps: 0=welcome, 1=region, 2=group ──────────────────────────────────
+
 export function OnboardingModal() {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(0); // 0=welcome, 1=region, 2=done
-  const [selected, setSelected] = useState<{ id: string; label: string } | null>(null);
+  const [step, setStep] = useState(0);
+  const [region, setRegion] = useState<{ id: string; label: string } | null>(null);
+  const [group, setGroup] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -58,9 +104,13 @@ export function OnboardingModal() {
   );
 
   function finish() {
-    saveSettings(selected);
+    saveSettings(region, group);
     setOpen(false);
   }
+
+  const lookup = getGroupLookup(region?.id ?? null);
+
+  const TITLES = ['Вітаємо', 'Ваш регіон', 'Група відключень'];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm px-4 pb-24 sm:pb-0">
@@ -68,14 +118,22 @@ export function OnboardingModal() {
 
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-border-ui">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-lg">🇺🇦</span>
-            <p className="text-xs font-semibold uppercase tracking-widest text-text-3">Области</p>
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">🇺🇦</span>
+              <p className="text-xs font-semibold uppercase tracking-widest text-text-3">Области</p>
+            </div>
+            {/* Step dots */}
+            <div className="flex gap-1.5">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className={`w-1.5 h-1.5 rounded-full transition-colors ${i === step ? 'bg-blue-400' : 'bg-border-ui'}`}
+                />
+              ))}
+            </div>
           </div>
-          <h2 className="text-xl font-bold text-text-1">
-            {step === 0 && 'Вітаємо'}
-            {step === 1 && 'Ваш регіон'}
-          </h2>
+          <h2 className="text-xl font-bold text-text-1">{TITLES[step]}</h2>
         </div>
 
         {/* Step 0 — Welcome */}
@@ -85,14 +143,13 @@ export function OnboardingModal() {
               <strong className="text-text-1">Області</strong> — платформа для громадян України.
               Повітряні тривоги, графіки відключення світла та комендантська година в одному місці.
             </p>
-            <p>Оберіть свій регіон, щоб бачити актуальну інформацію саме для вас.</p>
+            <p>За хвилину налаштуємо додаток під ваш регіон.</p>
           </div>
         )}
 
         {/* Step 1 — Region */}
         {step === 1 && (
           <div className="px-4 py-3">
-            {/* Search */}
             <div className="relative mb-2">
               <input
                 type="text"
@@ -102,27 +159,58 @@ export function OnboardingModal() {
                 className="w-full rounded-xl bg-surface-2 border border-border-ui px-3 py-2 text-sm text-text-1 placeholder-text-4 outline-none focus:border-blue-500/50"
               />
             </div>
-            {/* List */}
             <div className="max-h-56 overflow-y-auto rounded-2xl bg-surface-2 border border-border-ui divide-y divide-black/5 dark:divide-white/5">
               <button
-                onClick={() => setSelected(null)}
+                onClick={() => setRegion(null)}
                 className={`w-full flex items-center justify-between px-4 py-3 text-sm text-left transition-colors ${
-                  selected === null ? 'text-blue-400 font-semibold' : 'text-text-2 hover:text-text-1'
+                  region === null ? 'text-blue-400 font-semibold' : 'text-text-2 hover:text-text-1'
                 }`}
               >
                 <span>Вся Україна</span>
-                {selected === null && <span className="text-blue-400">✓</span>}
+                {region === null && <span className="text-blue-400">✓</span>}
               </button>
               {filtered.map((o) => (
                 <button
                   key={o.id}
-                  onClick={() => setSelected(o)}
+                  onClick={() => setRegion(o)}
                   className={`w-full flex items-center justify-between px-4 py-3 text-sm text-left transition-colors ${
-                    selected?.id === o.id ? 'text-blue-400 font-semibold' : 'text-text-2 hover:text-text-1'
+                    region?.id === o.id ? 'text-blue-400 font-semibold' : 'text-text-2 hover:text-text-1'
                   }`}
                 >
                   <span>{o.label}</span>
-                  {selected?.id === o.id && <span className="text-blue-400">✓</span>}
+                  {region?.id === o.id && <span className="text-blue-400">✓</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Step 2 — Outage group */}
+        {step === 2 && (
+          <div className="px-4 py-4">
+            <p className="text-xs text-text-3 mb-3 px-1">
+              Не знаєте свою групу?{' '}
+              <a
+                href={lookup.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-400 underline underline-offset-2"
+              >
+                {lookup.label} →
+              </a>
+            </p>
+            <div className="grid grid-cols-4 gap-2">
+              {GROUPS.map((g) => (
+                <button
+                  key={g}
+                  onClick={() => setGroup(g === group ? null : g)}
+                  className={`py-3 rounded-2xl text-sm font-semibold transition-colors ${
+                    group === g
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-surface-2 border border-border-ui text-text-2 hover:text-text-1'
+                  }`}
+                >
+                  {g}
                 </button>
               ))}
             </div>
@@ -143,19 +231,28 @@ export function OnboardingModal() {
                 onClick={() => setStep(1)}
                 className="flex-1 rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors"
               >
-                Обрати регіон →
+                Далі →
               </button>
             </>
           )}
           {step === 1 && (
             <button
+              onClick={() => { setSearch(''); setStep(2); }}
+              className="w-full rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors"
+            >
+              Далі →
+            </button>
+          )}
+          {step === 2 && (
+            <button
               onClick={finish}
               className="w-full rounded-2xl bg-blue-500 hover:bg-blue-400 px-4 py-3 text-sm font-semibold text-white transition-colors"
             >
-              Готово
+              {group ? 'Готово' : 'Пропустити'}
             </button>
           )}
         </div>
+
       </div>
     </div>
   );
