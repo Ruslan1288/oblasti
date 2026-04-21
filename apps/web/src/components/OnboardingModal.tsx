@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { getOperator } from '@/lib/operator-links';
 
 const OBLASTS = [
   { id: 'kyiv_city',       label: 'Київ (місто)' },
@@ -32,39 +33,6 @@ const OBLASTS = [
 
 const GROUPS = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2','6.1','6.2'];
 
-// Посилання для пошуку своєї групи по оператору
-const GROUP_LOOKUP: Record<string, { url: string; label: string }> = {
-  kyiv_city:       { url: 'https://yasno.com.ua/check-address',                   label: 'Yasno — пошук за адресою' },
-  kyiv_oblast:     { url: 'https://www.dtek-krem.com.ua/ua/shutdowns',            label: 'ДТЕК КРЕМ' },
-  dnipro:          { url: 'https://www.dtek-kem.com.ua/ua/vidklyuchennya',        label: 'ДТЕК ДЕМ' },
-  zaporizhzhia:    { url: 'https://zoe.zp.ua/grafik/',                            label: 'Запоріжжяобленерго' },
-  donetsk:         { url: 'https://dtek-dem.com.ua/ua/vidklyuchennya',            label: 'ДТЕК ДЕМ' },
-  kharkiv:         { url: 'https://kharkivoblenergo.com/grafik/',                 label: 'Харківобленерго' },
-  lviv:            { url: 'https://loe.lviv.ua/consumers/power-cuts',             label: 'Львівобленерго' },
-  odesa:           { url: 'https://odesaoblenergo.com.ua/grafik/',                label: 'Одесаобленерго' },
-  vinnytsia:       { url: 'https://voe.com.ua/disconnection',                     label: 'Вінницяобленерго' },
-  poltava:         { url: 'https://pek.ua/grafik-vidklyuchen/',                   label: 'Полтаваобленерго' },
-  cherkasy:        { url: 'https://cherkasyoblenergo.com/grafik/',                label: 'Черкасиобленерго' },
-  chernihiv:       { url: 'https://chernigivoblenergo.com.ua/grafik/',            label: 'Чернігівобленерго' },
-  chernivtsi:      { url: 'https://chernivtsioblenergo.com.ua/grafik/',           label: 'Чернівціобленерго' },
-  zhytomyr:        { url: 'https://ztoe.com.ua/grafik-vidklyuchen/',              label: 'Житомиробленерго' },
-  zakarpattia:     { url: 'https://zoe.zakarpattia.ua/grafik/',                   label: 'Закарпаттяобленерго' },
-  ivano_frankivsk: { url: 'https://ifolenergo.if.ua/grafik/',                     label: 'Прикарпаттяобленерго' },
-  kropyvnytskyi:   { url: 'https://kirovograd.energy/grafik/',                    label: 'Кіровоградобленерго' },
-  mykolaiv:        { url: 'https://noe.mk.ua/grafik/',                            label: 'Миколаївобленерго' },
-  rivne:           { url: 'https://roe.rivne.ua/grafik/',                         label: 'Рівнеобленерго' },
-  sumy:            { url: 'https://soe.sumy.ua/grafik/',                          label: 'Сумиобленерго' },
-  ternopil:        { url: 'https://toe.te.ua/grafik/',                            label: 'Тернопільобленерго' },
-  kherson:         { url: 'https://khoe.kh.ua/grafik/',                           label: 'Херсонобленерго' },
-  khmelnytskyi:    { url: 'https://hmoe.km.ua/grafik/',                           label: 'Хмельницькобленерго' },
-  volyn:           { url: 'https://voe.lutsk.ua/grafik/',                         label: 'Волиньобленерго' },
-};
-
-function getGroupLookup(oblastId: string | null) {
-  if (!oblastId) return { url: 'https://yasno.com.ua/check-address', label: 'Yasno' };
-  return GROUP_LOOKUP[oblastId] ?? { url: 'https://yasno.com.ua/check-address', label: 'Yasno' };
-}
-
 function saveSettings(
   region: { id: string; label: string } | null,
   group: string | null,
@@ -77,7 +45,13 @@ function saveSettings(
       outageGroup: group ?? undefined,
     };
     localStorage.setItem('app_settings', JSON.stringify(updated));
-    if (group) localStorage.setItem('outage_group', group);
+
+    if (group && region) {
+      // Write outage_saved in the format OutageClient expects: {group, oblastId}
+      localStorage.setItem('outage_saved', JSON.stringify({ group, oblastId: region.id }));
+      localStorage.setItem('outage_group', group);
+    }
+
     localStorage.setItem('onboarded', '1');
   } catch {}
 }
@@ -108,7 +82,7 @@ export function OnboardingModal() {
     setOpen(false);
   }
 
-  const lookup = getGroupLookup(region?.id ?? null);
+  const lookup = getOperator(region?.id);
 
   const TITLES = ['Вітаємо', 'Ваш регіон', 'Група відключень'];
 
@@ -191,7 +165,7 @@ export function OnboardingModal() {
             <p className="text-xs text-text-3 mb-3 px-1">
               Не знаєте свою групу?{' '}
               <a
-                href={lookup.url}
+                href={lookup.lookupUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-400 underline underline-offset-2"
