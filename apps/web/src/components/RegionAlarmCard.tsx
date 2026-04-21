@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import type { RegionStatus } from '@/lib/api';
+import type { RegionStatus, DistrictStatus } from '@/lib/api';
+import { fetchDistricts } from '@/lib/api';
 
 interface Props {
   regions: RegionStatus[];
@@ -17,12 +18,12 @@ function formatUpdated(iso: string): string {
 
 export function RegionAlarmCard({ regions, updatedAt }: Props) {
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
+  const [districts, setDistricts] = useState<DistrictStatus[]>([]);
 
   useEffect(() => {
     const load = () => {
       try {
         const s = JSON.parse(localStorage.getItem('app_settings') || '{}');
-        // region can be a legacy string or an object { id, label }
         const r = s.region;
         if (!r) { setSelectedRegion(null); return; }
         setSelectedRegion(typeof r === 'string' ? r : (r.label ?? null));
@@ -33,7 +34,12 @@ export function RegionAlarmCard({ regions, updatedAt }: Props) {
     return () => window.removeEventListener('storage', load);
   }, []);
 
-  // Match by oblast_name
+  // Fetch active districts client-side (refreshed with the card)
+  useEffect(() => {
+    fetchDistricts().then(setDistricts).catch(() => {});
+  }, []);
+
+  // Match region
   const region = selectedRegion
     ? regions.find((r) => r.oblast_name.includes(selectedRegion) || selectedRegion.includes(r.oblast_name))
     : null;
@@ -41,9 +47,15 @@ export function RegionAlarmCard({ regions, updatedAt }: Props) {
   const isActive = region ? region.is_active : regions.some((r) => r.is_active);
   const allActive = regions.filter((r) => r.is_active);
 
+  // Active districts for selected oblast
+  const activeDistricts = selectedRegion
+    ? districts.filter((d) => d.oblast_name.includes(selectedRegion) || selectedRegion.includes(d.oblast_name))
+    : [];
+
   return (
     <div className={`rounded-3xl p-[5px] border mb-4 ${isActive ? 'bg-alarm-outer border-alarm-border' : 'bg-safe-outer border-safe-border'}`}>
       <div className={`rounded-[20px] px-5 py-4 ${isActive ? 'bg-alarm-inner' : 'bg-safe-inner'}`}>
+        {/* Status dot + label */}
         <div className="flex items-center gap-2 mb-3">
           <span className="relative flex h-2 w-2 shrink-0">
             {isActive && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />}
@@ -54,16 +66,32 @@ export function RegionAlarmCard({ regions, updatedAt }: Props) {
           </span>
         </div>
 
+        {/* My region */}
         {selectedRegion ? (
           <>
             <p className="text-xs font-semibold uppercase tracking-widest text-text-3 mb-1">
               {region?.oblast_name ?? selectedRegion}
             </p>
-            <p className={`text-xl font-bold mb-1 ${isActive ? 'text-red-300' : 'text-green-300'}`}>
+            <p className={`text-xl font-bold mb-2 ${isActive ? 'text-red-300' : 'text-green-300'}`}>
               {isActive ? 'Тривога оголошена' : 'Загроз не виявлено'}
             </p>
+            {/* Active districts within oblast */}
+            {isActive && activeDistricts.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {activeDistricts.map((d) => (
+                  <span
+                    key={d.district_uid}
+                    className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/25 px-2.5 py-0.5 text-xs text-red-300"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
+                    {d.raion_name ?? d.district_name}
+                  </span>
+                ))}
+              </div>
+            )}
           </>
         ) : (
+          /* All Ukraine */
           <>
             <p className={`text-xl font-bold mb-1 ${isActive ? 'text-red-300' : 'text-green-300'}`}>
               {allActive.length > 0
