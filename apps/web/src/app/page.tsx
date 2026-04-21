@@ -1,6 +1,7 @@
 import { fetchAlarms, fetchAlarmEvents, fetchWeather, fetchCurfews } from '@/lib/api';
 import { AutoRefresh } from '@/components/AutoRefresh';
 import { RegionAlarmCard } from '@/components/RegionAlarmCard';
+import { LiveClock } from '@/components/LiveClock';
 
 export const revalidate = 15;
 
@@ -26,14 +27,6 @@ const WEATHER_LABELS: Record<number, string> = {
 
 function kyivNow(): Date {
   return new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Kyiv' }));
-}
-
-function formatDayHeader(): { weekday: string; date: string; time: string } {
-  const now = kyivNow();
-  const weekday = now.toLocaleDateString('uk-UA', { weekday: 'long', timeZone: 'Europe/Kyiv' }).toUpperCase();
-  const date = now.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', timeZone: 'Europe/Kyiv' }).toUpperCase();
-  const time = now.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
-  return { weekday, date, time };
 }
 
 function formatTime(iso: string): string {
@@ -64,7 +57,6 @@ export default async function HomePage() {
   const activeCurfew = Array.isArray(curfews) ? (curfews.find((c) => c.is_active) ?? null) : null;
 
   const updatedAt = new Date().toISOString();
-  const { weekday, date, time } = formatDayHeader();
 
   // Individual event rows grouped by date (no clustering)
   const rows: { time: string; oblast: string; type: 'alarm' | 'allclear'; iso: string }[] = [];
@@ -90,13 +82,8 @@ export default async function HomePage() {
     <main className="min-h-screen bg-background text-text-1 pb-24">
       <AutoRefresh intervalMs={15_000} />
       <div className="max-w-2xl mx-auto px-4 pt-14">
-        {/* Date/time header */}
-        <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-text-3 mb-0.5">
-            {weekday}, {date}
-          </p>
-          <h1 className="text-[40px] font-bold tracking-tight leading-none tabular-nums">{time}</h1>
-        </div>
+        {/* Live clock */}
+        <LiveClock />
 
         {/* Alarm status card — filtered by selected region */}
         {alarmsError && (

@@ -45,8 +45,39 @@ const OBLAST_OPTIONS: OblastOption[] = [
 const CITY_GROUPS   = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2','6.1','6.2'];
 const OBLAST_GROUPS = ['1.1','1.2','2.1','2.2','3.1','3.2','4.1','4.2','5.1','5.2','6.1','6.2'];
 
-function googleSearchUrl(oblastLabel: string): string {
-  return `https://www.google.com/search?q=${encodeURIComponent(`графік відключень світла ${oblastLabel} група`)}`;
+const OPERATOR_LINKS: Record<string, { url: string; label: string }> = {
+  kyiv_city:       { url: 'https://yasno.com.ua/check-address',              label: 'Yasno' },
+  kyiv_oblast:     { url: 'https://www.dtek-krem.com.ua/ua/shutdowns',       label: 'ДТЕК КРЕМ' },
+  dnipro:          { url: 'https://www.dtek-kem.com.ua/ua/vidklyuchennya',   label: 'ДТЕК ДЕМ' },
+  donetsk:         { url: 'https://dtek-dem.com.ua/ua/vidklyuchennya',       label: 'ДТЕК ДЕМ' },
+  zaporizhzhia:    { url: 'https://kem.dtek.com/ua/vidklyuchennya',          label: 'ДТЕК' },
+  kharkiv:         { url: 'https://kharkivoblenergo.com/grafik/',             label: 'Харківобленерго' },
+  lviv:            { url: 'https://loe.lviv.ua/consumers/power-cuts',        label: 'Львівобленерго' },
+  odesa:           { url: 'https://odesaoblenergo.com.ua/grafik/',           label: 'Одесаобленерго' },
+  vinnytsia:       { url: 'https://voe.com.ua/disconnection',                label: 'Вінницяобленерго' },
+  poltava:         { url: 'https://pek.ua/grafik-vidklyuchen/',              label: 'Полтаваобленерго' },
+  cherkasy:        { url: 'https://cherkasyoblenergo.com/grafik/',           label: 'Черкасиобленерго' },
+  chernihiv:       { url: 'https://chernigivoblenergo.com.ua/grafik/',       label: 'Чернігівобленерго' },
+  chernivtsi:      { url: 'https://chernivtsioblenergo.com.ua/grafik/',      label: 'Чернівціобленерго' },
+  zhytomyr:        { url: 'https://ztoe.com.ua/grafik-vidklyuchen/',         label: 'Житомиробленерго' },
+  zakarpattia:     { url: 'https://zoe.zakarpattia.ua/grafik/',              label: 'Закарпаттяобленерго' },
+  ivano_frankivsk: { url: 'https://ifolenergo.if.ua/grafik/',                label: 'Прикарпаттяобленерго' },
+  kropyvnytskyi:   { url: 'https://kirovograd.energy/grafik/',               label: 'Кіровоградобленерго' },
+  mykolaiv:        { url: 'https://noe.mk.ua/grafik/',                       label: 'Миколаївобленерго' },
+  rivne:           { url: 'https://roe.rivne.ua/grafik/',                    label: 'Рівнеобленерго' },
+  sumy:            { url: 'https://soe.sumy.ua/grafik/',                     label: 'Сумиобленерго' },
+  ternopil:        { url: 'https://toe.te.ua/grafik/',                       label: 'Тернопільобленерго' },
+  kherson:         { url: 'https://khoe.kh.ua/grafik/',                      label: 'Херсонобленерго' },
+  khmelnytskyi:    { url: 'https://hmoe.km.ua/grafik/',                      label: 'Хмельницькобленерго' },
+  volyn:           { url: 'https://voe.lutsk.ua/grafik/',                    label: 'Волиньобленерго' },
+  luhansk:         { url: 'https://www.google.com/search?q=%D0%BB%D1%83%D0%B3%D0%B0%D0%BD%D1%81%D1%8C%D0%BA%D0%B0+%D0%BE%D0%B1%D0%BB%D0%B5%D0%BD%D0%B5%D1%80%D0%B3%D0%BE+%D0%B3%D1%80%D0%B0%D1%84%D1%96%D0%BA', label: 'Пошук' },
+};
+
+function getOperatorLink(oblastId: string, oblastLabel: string): { url: string; label: string } {
+  return OPERATOR_LINKS[oblastId] ?? {
+    url: `https://www.google.com/search?q=${encodeURIComponent(`графік відключень світла ${oblastLabel} група`)}`,
+    label: 'Пошук',
+  };
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -295,14 +326,19 @@ export default function OutageClient() {
         <div className="rounded-[20px] bg-surface-2 px-4 py-4">
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-semibold uppercase tracking-widest text-text-3">Група</p>
-            <a
-              href={googleSearchUrl(selectedOblast.label)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              Дізнатись свою групу →
-            </a>
+            {(() => {
+              const op = getOperatorLink(selectedOblast.id, selectedOblast.label);
+              return (
+                <a
+                  href={op.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                >
+                  {op.label} →
+                </a>
+              );
+            })()}
           </div>
           <div className="grid grid-cols-6 gap-2">
             {groups.map((g) => (
