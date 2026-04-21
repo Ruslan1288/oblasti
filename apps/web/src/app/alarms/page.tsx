@@ -1,6 +1,7 @@
 import { fetchAlarms, fetchAlarmEvents, fetchDistricts } from '@/lib/api';
 import { AutoRefresh } from '@/components/AutoRefresh';
 import { AlarmsClient } from './AlarmsClient';
+import { AlarmHistory } from '@/components/AlarmHistory';
 
 export const revalidate = 15;
 
@@ -27,26 +28,6 @@ export default async function AlarmsPage() {
   const active = regions.filter((r) => r.is_active);
   const activeCount = active.length;
   const updatedAt = new Date().toISOString();
-
-  // History rows (clustered by time)
-  const historyRows: { time: string; oblasts: string[]; type: 'alarm' | 'allclear' }[] = [];
-  const seen = new Set<number>();
-  for (const ev of events) {
-    if (seen.has(ev.id)) continue;
-    seen.add(ev.id);
-    const cluster = events.filter(
-      (e) => !seen.has(e.id) &&
-        e.event_type === ev.event_type &&
-        Math.abs(new Date(e.occurred_at).getTime() - new Date(ev.occurred_at).getTime()) < 5000
-    );
-    cluster.forEach((e) => seen.add(e.id));
-    historyRows.push({
-      time: formatTime(ev.occurred_at),
-      oblasts: [ev.oblast_name, ...cluster.map((e) => e.oblast_name)],
-      type: ev.event_type,
-    });
-    if (historyRows.length >= 20) break;
-  }
 
   return (
     <main className="min-h-screen bg-background text-text-1 pb-24">
@@ -96,37 +77,13 @@ export default async function AlarmsPage() {
           </div>
         </div>
 
-        {/* History */}
-        {historyRows.length > 0 && (
-          <section>
-            <div className="flex items-center gap-3 my-4">
-              <div className="flex-1 h-px bg-border-ui" />
-              <span className="text-xs text-text-3 font-medium">Історія</span>
-              <div className="flex-1 h-px bg-border-ui" />
-            </div>
-            <div className="rounded-3xl bg-surface border border-border-ui overflow-hidden divide-y divide-black/5 dark:divide-white/5">
-              {historyRows.map((row, i) => (
-                <div key={i} className="flex items-start gap-3 px-4 py-3">
-                  <div className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${row.type === 'alarm' ? 'bg-red-500/20' : 'bg-green-500/20'}`}>
-                    {row.type === 'alarm' ? (
-                      <svg className="w-4 h-4 text-red-400" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 24 24">
-                        <path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm13.36-1.814a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd" />
-                      </svg>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-text-3 mb-0.5">{row.time}</p>
-                    <p className="text-sm text-text-1 leading-snug">{row.oblasts.join(', ')}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        {/* History — filterable */}
+        <div className="flex items-center gap-3 my-4">
+          <div className="flex-1 h-px bg-border-ui" />
+          <span className="text-xs text-text-3 font-medium">Історія</span>
+          <div className="flex-1 h-px bg-border-ui" />
+        </div>
+        <AlarmHistory events={events} />
       </div>
     </main>
   );
