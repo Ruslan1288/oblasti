@@ -5,18 +5,7 @@ import { AlarmHistory } from '@/components/AlarmHistory';
 
 export const revalidate = 15;
 
-function formatUpdated(iso: string): string {
-  return new Date(iso).toLocaleString('uk-UA', {
-    timeZone: 'Europe/Kyiv', day: 'numeric', month: 'long',
-    hour: '2-digit', minute: '2-digit',
-  });
-}
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('uk-UA', {
-    timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit',
-  });
-}
+const OCCUPIED = ['Кримська', 'Луганська', 'Донецька'];
 
 export default async function AlarmsPage() {
   const [regions, events, districts] = await Promise.all([
@@ -25,10 +14,9 @@ export default async function AlarmsPage() {
     fetchDistricts().catch(() => []),
   ]);
 
-  const OCCUPIED = ['Кримська', 'Луганська', 'Донецька'];
-  const active = regions.filter((r) => r.is_active && !OCCUPIED.some((o) => r.oblast_name.includes(o)));
-  const activeCount = active.length;
-  const updatedAt = new Date().toISOString();
+  const activeCount = regions.filter(
+    (r) => r.is_active && !OCCUPIED.some((o) => r.oblast_name.includes(o))
+  ).length;
 
   return (
     <main className="min-h-screen bg-background text-text-1 pb-24">
@@ -53,30 +41,6 @@ export default async function AlarmsPage() {
 
         {/* Map + district popup (client) */}
         <AlarmsClient regions={regions} events={events} districts={districts} />
-
-        {/* Status block — Double Bezel */}
-        <div className={`rounded-3xl p-[5px] border mb-4 ${activeCount > 0 ? 'bg-alarm-outer border-alarm-border' : 'bg-safe-outer border-safe-border'}`}>
-          <div className={`rounded-[20px] px-5 py-4 ${activeCount > 0 ? 'bg-alarm-inner' : 'bg-safe-inner'}`}>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="relative flex h-2 w-2 shrink-0">
-                {activeCount > 0 && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />}
-                <span className={`relative inline-flex rounded-full h-2 w-2 ${activeCount > 0 ? 'bg-red-500' : 'bg-green-500'}`} />
-              </span>
-              <span className={`text-[11px] font-semibold uppercase tracking-widest ${activeCount > 0 ? 'text-red-400' : 'text-green-400'}`}>
-                {activeCount > 0 ? 'Активна тривога' : 'Зараз спокійно'}
-              </span>
-            </div>
-            <p className={`text-2xl font-bold mb-1 ${activeCount > 0 ? 'text-red-300' : 'text-green-300'}`}>
-              {activeCount > 0
-                ? `${activeCount} ${activeCount === 1 ? 'область' : activeCount < 5 ? 'області' : 'областей'}`
-                : 'Загроз не виявлено'}
-            </p>
-            {activeCount > 0 && (
-              <p className="text-sm text-text-2 mb-1">{active.map((r) => r.oblast_name).join(' · ')}</p>
-            )}
-            <p className="text-xs text-text-4">Оновлено {formatUpdated(updatedAt)}</p>
-          </div>
-        </div>
 
         {/* History — filterable */}
         <div className="flex items-center gap-3 my-4">
