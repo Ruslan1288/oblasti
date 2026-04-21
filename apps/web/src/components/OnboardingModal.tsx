@@ -63,7 +63,7 @@ export function OnboardingModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm px-4 pb-6 sm:pb-0">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm px-4 pb-24 sm:pb-0">
       <div className="w-full max-w-sm rounded-3xl bg-surface border border-border-ui overflow-hidden shadow-2xl">
 
         {/* Header */}
