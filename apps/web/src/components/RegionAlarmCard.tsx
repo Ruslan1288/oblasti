@@ -22,7 +22,10 @@ export function RegionAlarmCard({ regions, updatedAt }: Props) {
     const load = () => {
       try {
         const s = JSON.parse(localStorage.getItem('app_settings') || '{}');
-        setSelectedRegion(s.region ?? null);
+        // region can be a legacy string or an object { id, label }
+        const r = s.region;
+        if (!r) { setSelectedRegion(null); return; }
+        setSelectedRegion(typeof r === 'string' ? r : (r.label ?? null));
       } catch {}
     };
     load();
@@ -30,9 +33,9 @@ export function RegionAlarmCard({ regions, updatedAt }: Props) {
     return () => window.removeEventListener('storage', load);
   }, []);
 
-  // Match by oblast_name: API returns e.g. "Луганська", localStorage stores "Луганська"
+  // Match by oblast_name
   const region = selectedRegion
-    ? regions.find((r) => r.oblast_name === selectedRegion)
+    ? regions.find((r) => r.oblast_name.includes(selectedRegion) || selectedRegion.includes(r.oblast_name))
     : null;
 
   const isActive = region ? region.is_active : regions.some((r) => r.is_active);
