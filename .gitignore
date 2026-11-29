@@ -33,3 +33,6 @@ outage-service/dist/
 .vscode/
 *.swp
 .vercel
+
+# Brainstorm artifacts
+.superpowers/
